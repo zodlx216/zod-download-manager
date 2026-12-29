@@ -22,11 +22,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Build Rust, C & Run Python/JS Tests
+      - name: Build Rust, C & Run Python/JS/Extension Tests
         run: bash scripts/build.sh
 
   release-linux:
-    name: Build Linux Packages (.deb, .rpm, .tar.gz)
+    name: Build Linux Packages (.deb, .rpm, .tar.gz) & Extensions
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,3 +91,103 @@ jobs:
         with:
           name: ZDM-Windows-Installer
           path: dist/installer/*.exe
+
+  publish-release:
+    name: Publish GitHub Release Assets
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install cross-compile & packaging toolchains
+        run: sudo apt-get update && sudo apt-get install -y rpm mingw-w64 nsis libgtk-3-dev libwebkit2gtk-4.1-dev jq
+      - name: Run full test suite & build all release packages
+        run: |
+          bash scripts/build.sh
+          bash scripts/build-windows-cross.sh
+          bash scripts/build-linux-packages.sh
+      - name: Assemble release bundle & SHA256SUMS.txt
+        run: |
+          mkdir -p release-assets
+          cp dist/installer/ZDM-Setup-3.0.0.exe release-assets/
+          cp dist/linux/zdm_3.0.0_amd64.deb release-assets/
+          cp dist/linux/zdm-3.0.0-1.x86_64.rpm release-assets/
+          cp dist/linux/zdm-3.0.0-linux-x86_64.tar.gz release-assets/
+          cp dist/extensions/zdm-chrome-extension-3.0.0.zip release-assets/
+          cp dist/extensions/zdm-firefox-extension-3.0.0.xpi release-assets/
+          python3 - <<'PY'
+          import os, zipfile
+          src = os.getcwd()
+          out = os.path.join(src, "release-assets", "zod-download-manager-v3.zip")
+          exclude_prefixes = ("core-rust/target/", "backend-python/__pycache__/", "plugins/__pycache__/", "native-messaging/__pycache__/", "bin/", "dist/", "vendor/", "release-assets/", ".git/")
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+              for root, dirs, files in os.walk(src):
+                  rel_root = os.path.relpath(root, src)
+                  if rel_root == ".":
+                      rel_root = ""
+                  dirs[:] = [d for d in sorted(dirs) if not any((os.path.join(rel_root, d) + "/").startswith(p) for p in exclude_prefixes)]
+                  for fn in sorted(files):
+                      full = os.path.join(root, fn)
+                      rel = os.path.relpath(full, src)
+                      if any(rel.startswith(p) for p in exclude_prefixes):
+                          continue
+                      zf.write(full, os.path.join("zod-download-manager", rel))
+          PY
+          (
+            cd release-assets
+            sha256sum \
+              ZDM-Setup-3.0.0.exe \
+              zdm_3.0.0_amd64.deb \
+              zdm-3.0.0-1.x86_64.rpm \
+              zdm-3.0.0-linux-x86_64.tar.gz \
+              zdm-chrome-extension-3.0.0.zip \
+              zdm-firefox-extension-3.0.0.xpi \
+              zod-download-manager-v3.zip > SHA256SUMS.txt
+          )
+          ls -lh release-assets
+      - name: Create or update GitHub Release with all assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > /tmp/release-notes.md <<'EOF'
+          # ZOD Download Manager 3.0.0
+
+          A complete polyglot release (**Rust + Python + JavaScript + Kotlin + C/C++**) with standalone native desktop windows, zero-prerequisite Windows packaging, native Linux packages, and zero-config Chrome & Firefox MV3 extensions.
+
+          ## Downloads
+
+          | Platform / Browser | File | Details |
+          | :--- | :--- | :--- |
+          | **Windows (x64)** | `ZDM-Setup-3.0.0.exe` | **Zero prerequisites** — bundles standalone Python 3.12.8 Embeddable, native Win32 + Dark Titlebar + WebView2 window (`zdm-desktop.exe`), Rust `zdm-core.exe`, plugins, extensions, and automatic Chrome/Edge/Firefox Native Messaging registration. |
+          | **Debian / Ubuntu / Mint / Pop!_OS** | `zdm_3.0.0_amd64.deb` | `sudo apt install ./zdm_3.0.0_amd64.deb` — includes native GTK 3 + WebKit2GTK window (`zdm-desktop`), Rust core, desktop menu entry, systemd user service, and browser Native Messaging. |
+          | **Fedora / RHEL / openSUSE** | `zdm-3.0.0-1.x86_64.rpm` | `sudo dnf install ./zdm-3.0.0-1.x86_64.rpm` — includes `zdm-desktop`, Rust core, systemd user service, and browser Native Messaging. |
+          | **Any Linux (Portable / Rootless)** | `zdm-3.0.0-linux-x86_64.tar.gz` | Extract and run `./zdm start` or `./install-user.sh` for user-level installation. |
+          | **Chrome / Edge / Brave / Vivaldi** | `zdm-chrome-extension-3.0.0.zip` | Manifest V3 extension with fixed ID (`eklonbebhejplcekplamhlkkjbljbigo`) for automatic Native Messaging. |
+          | **Mozilla Firefox** | `zdm-firefox-extension-3.0.0.xpi` | Manifest V3 extension with fixed gecko ID (`zdm-connector@zod-software.local`) for automatic Native Messaging. |
+          | **Complete Source Code** | `zod-download-manager-v3.zip` | Full source archive with tests and build scripts. |
+          | **Checksums** | `SHA256SUMS.txt` | SHA-256 checksums for all release assets. |
+
+          ## Highlights
+          - **High-Speed Engine:** Up to 32 concurrent connections, dynamic work-stealing, multi-mirror & Metalink failover, SQLite WAL crash-safe resume, and Rust native SHA-256/MD5 & atomic file publishing.
+          - **Native Standalone Desktop Windows:** GTK 3 + WebKit2GTK on Linux (`zdm-desktop`) and Win32 + WebView2 on Windows (`zdm-desktop.exe`), with automatic browser fallback.
+          - **Protocols & Importers:** HTTP/HTTPS, FTP/FTPS, SOCKS5/HTTP proxy, HLS (`.m3u8`), MPEG-DASH (`.mpd`), BitTorrent/Magnet (WebSeed / `aria2c`), `Copy as cURL` importer, and batch URL pattern builder.
+          - **Automation & Safety:** `IF → THEN` Automation Rules, Zip-Slip safe extraction, Safety Shield (Defender / ClamAV + optional VirusTotal v3), Adaptive Gaming/Call Mode, Night Scheduler, PIN-protected Mobile PWA Remote, and Python Plugin System.
+          - **Bilingual UI:** Full **English (LTR)** and **Arabic (RTL)** interface across both the desktop app and browser extensions.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "ZOD Download Manager 3.0.0" --notes-file /tmp/release-notes.md --latest
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* --title "ZOD Download Manager 3.0.0" --notes-file /tmp/release-notes.md --latest
+          fi
