@@ -1,0 +1,23 @@
+# Build outputs & binaries
+bin/
+dist/
+vendor/
+core-rust/target/
+desktop-kotlin/.gradle/
+desktop-kotlin/build/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

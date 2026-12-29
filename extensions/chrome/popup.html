@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <title>ZOD Download Manager</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="top">
+    <img src="icons/icon48.png" alt="ZDM">
+    <div>
+      <h3>ZDM Connector</h3>
+      <div class="dim" id="subtitle">ZOD Download Manager 3.0</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn-sm" id="langBtn">العربية</button>
+    </div>
+  </div>
+
+  <div class="pill" id="connPill">
+    <span id="connText">Connecting…</span>
+    <span id="connSpeed">0 B/s</span>
+  </div>
+
+  <div class="quick-row">
+    <button class="primary" id="openZdmBtn">Open ZDM</button>
+    <button id="grabPageBtn">Grab Page Links</button>
+  </div>
+
+  <div class="add-box">
+    <input id="quickUrl" type="text" placeholder="Paste link (HTTP / FTP / Magnet)…">
+    <button class="primary" id="quickAddBtn">+</button>
+  </div>
+
+  <div class="list" id="dlList"></div>
+
+  <details>
+    <summary id="settingsSummary">Auto-Capture & Connection Settings</summary>
+    <label class="chk"><input type="checkbox" id="autoCapture"> <span id="lblAuto">Auto-capture browser downloads</span></label>
+    <label class="chk"><input type="checkbox" id="forwardCookies"> <span id="lblCookies">Forward site cookies & referer</span></label>
+    <label><span id="lblMinSize">Min file size to capture (MB)</span><input id="minSizeMB" type="number" min="0" value="1"></label>
+    <label><span id="lblExcl">Excluded domains (comma separated)</span><input id="excludedDomains" type="text" placeholder="docs.google.com, bank.com"></label>
+    <label><span id="lblExts">Only capture extensions (blank = all)</span><input id="captureExts" type="text" placeholder="zip, exe, iso, mp4, pdf"></label>
+    <hr style="border:0;border-top:1px solid #2a1a45;margin:8px 0">
+    <label><span id="lblHost">Fallback Host (optional, without Native Host)</span><input id="host" type="text" placeholder="127.0.0.1:54321"></label>
+    <label><span id="lblToken">Fallback Session Token (optional)</span><input id="token" type="password" placeholder="Session token"></label>
+    <button class="primary" id="saveBtn" style="width:100%;margin-top:6px">Save Settings</button>
+  </details>
+
+  <div id="msg"></div>
+
+  <script src="helpers.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

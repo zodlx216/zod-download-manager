@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ZDM Connector 2.0</title>
+  <style>
+    body { width: 320px; margin: 0; padding: 14px; font: 13px/1.4 system-ui, sans-serif; background: #100020; color: #fff; }
+    h3 { margin: 0 0 10px; background: linear-gradient(90deg, #803cff, #f0448b); -webkit-background-clip: text; color: transparent; }
+    label { display: block; margin: 8px 0; color: #b9afc7; }
+    input[type=text], input[type=password], input[type=number] { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; border: 1px solid #3d2a60; background: #1a0d2e; color: #fff; margin-top: 3px; }
+    .chk { display: flex; align-items: center; gap: 8px; color: #fff; cursor: pointer; }
+    button { width: 100%; margin-top: 10px; padding: 7px; border: 0; border-radius: 7px; color: #fff; background: linear-gradient(90deg, #803cff, #f0448b); cursor: pointer; }
+    #nativeStatus { font-size: 12px; padding: 6px 8px; border-radius: 6px; background: #1a0d2e; margin-bottom: 8px; }
+    #msg { margin-top: 8px; font-size: 12px; color: #7ef2c0; }
+  </style>
+</head>
+<body>
+  <h3>ZDM Browser Connector 2.0</h3>
+  <div id="nativeStatus">Checking Native Messaging…</div>
+  <label class="chk"><input type="checkbox" id="autoCapture"> Auto-capture browser downloads</label>
+  <label>Minimum file size to capture (MB)<input id="minSizeMB" type="number" min="0" value="1"></label>
+  <label>Excluded domains (comma separated)<input id="excludedDomains" type="text" placeholder="docs.google.com, bank.com"></label>
+  <hr style="border:0;border-top:1px solid #2a1a45;margin:10px 0">
+  <label>Fallback Host (optional)<input id="host" type="text" placeholder="127.0.0.1:54321"></label>
+  <label>Fallback Session Token (optional)<input id="token" type="password" placeholder="Only needed without Native Host"></label>
+  <button id="save">Save Settings</button>
+  <div id="msg"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

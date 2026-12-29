@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ZOD Download Manager 3.0</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="dropOverlay"><span data-i18n="dropHint">Drop links or a .txt file to queue downloads</span></div>
+
+  <nav>
+    <img class="logo" src="/logo.png" alt="ZDM logo">
+    <h1>ZDM</h1>
+    <small data-i18n="subtitle">ZOD Download Manager 3.0</small>
+    <div id="filters"></div>
+    <button class="end" id="gamingBtn" data-i18n="gamingBtn">Gaming / Call Mode</button>
+    <button id="rulesBtn" data-i18n="rulesBtn">Automation Rules</button>
+    <button id="statsBtn" data-i18n="statsBtn">Analytics & Export</button>
+    <button id="langBtn">العربية</button>
+    <button id="settingsBtn" data-i18n="settings">Settings</button>
+    <button id="aboutBtn" data-i18n="about">About ZDM</button>
+    <button id="exitBtn" data-i18n="exit">Exit ZDM</button>
+  </nav>
+
+  <main>
+    <header>
+      <button class="primary" id="addBtn" title="Ctrl+N" data-i18n="addUrl">Add URL</button>
+      <button id="curlBtn" data-i18n="importCurl">Import cURL</button>
+      <button id="resumeBtn" data-i18n="resume">Resume</button>
+      <button id="pauseBtn" data-i18n="pause">Pause</button>
+      <button id="refreshBtn" data-i18n="refreshLink">Refresh Link</button>
+      <button id="prioUpBtn" data-i18n="priorityUp">Priority ▲</button>
+      <button id="copyCurlBtn" data-i18n="copyCurl">Copy cURL</button>
+      <button id="removeBtn" title="Delete" data-i18n="remove">Remove</button>
+      <button id="openBtn" data-i18n="openFile">Open file</button>
+      <button id="folderBtn" data-i18n="openFolder">Open folder</button>
+      <button id="startAll" data-i18n="startAll">Start all</button>
+      <button id="pauseAll" data-i18n="pauseAll">Pause all</button>
+      <button id="clearDone" data-i18n="clearDone">Clear done</button>
+      <input id="search" placeholder="Search…" aria-label="Search">
+    </header>
+
+    <div id="list"></div>
+
+    <footer>
+      <div id="status">Connecting…</div>
+      <div class="graph-wrap" title="Live speed history">
+        <svg id="speedGraph" viewBox="0 0 180 28" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="sg" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0%" stop-color="#803cff"/>
+              <stop offset="100%" stop-color="#f0448b"/>
+            </linearGradient>
+          </defs>
+          <polyline id="speedLine" fill="none" stroke="url(#sg)" stroke-width="2" points="0,27 180,27"/>
+        </svg>
+      </div>
+    </footer>
+  </main>
+
+  <div id="basket" title="Drop links here">⬇ <span id="basketSpeed">0 B/s</span></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="addDlg">
+    <form method="dialog">
+      <h3 data-i18n="addTitle">Add download</h3>
+      <label><span data-i18n="linksLabel">Links, one per line</span>
+        <textarea name="urls" rows="3" required placeholder="https://… or https://site/ep_[01-12].mp4"></textarea>
+      </label>
+      <div class="dim" id="patternPreview"></div>
+      <div class="warn" id="dupWarn"></div>
+      <label><span data-i18n="folderLabel">Save to folder</span>
+        <div class="inline-row">
+          <input name="folder">
+          <button type="button" id="browseAddBtn" data-i18n="browse">Browse…</button>
+        </div>
+      </label>
+      <label><span data-i18n="nameLabel">File name (optional, single link only)</span>
+        <input name="name">
+      </label>
+      <div class="grid2">
+        <label><span data-i18n="connsLabel">Connections (1–32)</span>
+          <input name="connections" type="number" min="1" max="32">
+        </label>
+        <label><span data-i18n="hashLabel">Checksum (MD5/SHA-1/256/512)</span>
+          <input name="sha256" placeholder="Optional hash">
+        </label>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" name="autoExtract">
+        <span data-i18n="autoExtractLabel">Auto-extract .zip archive after download</span>
+      </label>
+      <details class="adv">
+        <summary data-i18n="headersSummary">Advanced: Custom HTTP Headers & Mirrors</summary>
+        <label><span data-i18n="mirrorsLabel">Mirror URLs (optional)</span>
+          <textarea name="mirrors" rows="2" placeholder="https://mirror1.example/file.bin"></textarea>
+        </label>
+        <label>Cookie<input name="cookie" placeholder="session=abc; …"></label>
+        <label>Referer<input name="referer" placeholder="https://example.com/"></label>
+        <label>Authorization<input name="authorization" placeholder="Bearer …"></label>
+      </details>
+      <div class="err" id="addErr"></div>
+      <div class="actions">
+        <button type="button" data-close data-i18n="cancel">Cancel</button>
+        <button class="primary" data-i18n="download">Download</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="curlDlg">
+    <form method="dialog">
+      <h3 data-i18n="curlTitle">Import from Copy as cURL</h3>
+      <p class="dim" data-i18n="curlDesc">Paste a browser DevTools 'Copy as cURL' command.</p>
+      <textarea name="command" rows="6" required placeholder="curl 'https://example.com/file.zip' -H 'Cookie: ...'"></textarea>
+      <div class="err" id="curlErr"></div>
+      <div class="actions">
+        <button type="button" data-close data-i18n="cancel">Cancel</button>
+        <button class="primary" data-i18n="download">Download</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="rulesDlg">
+    <h3 data-i18n="rulesTitle">Automation Rules (IF → THEN)</h3>
+    <div id="rulesList"></div>
+    <form id="ruleForm" class="box-form">
+      <div class="grid2">
+        <label>Rule name<input name="name" required placeholder="Auto-extract ZIPs"></label>
+        <label>Extensions (csv)<input name="matchExt" placeholder="zip,mkv"></label>
+      </div>
+      <div class="grid2">
+        <label>Domain contains<input name="matchDomain" placeholder="github.com"></label>
+        <label>Min size (MB)<input name="minSizeMB" type="number" min="0" value="0"></label>
+      </div>
+      <div class="grid2">
+        <label>Action
+          <select name="action">
+            <option value="move">Move to folder</option>
+            <option value="extract_and_delete">Extract .zip & delete archive</option>
+            <option value="boost_priority">Boost priority</option>
+            <option value="defer_paused">Add paused (defer)</option>
+            <option value="webhook">Send Webhook POST</option>
+          </select>
+        </label>
+        <label>Target folder / Webhook URL<input name="actionValue" placeholder="/path or https://..."></label>
+      </div>
+      <div class="err" id="ruleErr"></div>
+      <div class="actions">
+        <button type="button" data-close data-i18n="close">Close</button>
+        <button class="primary">Add Rule</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="statsDlg">
+    <h3 data-i18n="statsTitle">Download Analytics & Export</h3>
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div id="dailyBars" class="daily-bars"></div>
+    <div class="actions">
+      <button type="button" id="exportCsvBtn">Export CSV</button>
+      <button type="button" id="exportJsonBtn">Export JSON</button>
+      <button type="button" data-close class="primary" data-i18n="close">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="refreshDlg">
+    <form method="dialog">
+      <h3 data-i18n="refreshTitle">Refresh Expired Download Link</h3>
+      <p class="dim" data-i18n="refreshDesc">Paste a fresh URL for this file. Already downloaded segments are preserved.</p>
+      <label><span data-i18n="newUrlLabel">New URL</span>
+        <input name="url" type="url" required placeholder="https://…">
+      </label>
+      <div class="err" id="refreshErr"></div>
+      <div class="actions">
+        <button type="button" data-close data-i18n="cancel">Cancel</button>
+        <button class="primary" data-i18n="resume">Resume</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="setDlg">
+    <form method="dialog">
+      <h3 data-i18n="settingsTitle">Settings</h3>
+      <label><span data-i18n="defaultFolder">Default folder</span>
+        <div class="inline-row">
+          <input name="folder" required>
+          <button type="button" id="browseSetBtn" data-i18n="browse">Browse…</button>
+        </div>
+      </label>
+      <div class="grid2">
+        <label><span data-i18n="connsPerDl">Connections (1–32)</span>
+          <input name="connections" type="number" min="1" max="32" required>
+        </label>
+        <label><span data-i18n="simultaneous">Simultaneous (1–10)</span>
+          <input name="simultaneous" type="number" min="1" max="10" required>
+        </label>
+      </div>
+      <label><span data-i18n="speedLimit">Speed limit in KB/s (0 = unlimited)</span>
+        <input name="limit" type="number" min="0" max="10000000" required>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" name="autoCategorize">
+        <span data-i18n="autoCategorize">Automatically organize into subfolders</span>
+      </label>
+      <label><span data-i18n="proxyLabel">Proxy (HTTP / HTTPS / SOCKS5)</span>
+        <input name="proxy" placeholder="socks5://127.0.0.1:1080 or http://127.0.0.1:8080">
+      </label>
+      <label><span data-i18n="postActionLabel">Action when downloads finish</span>
+        <select name="postAction">
+          <option value="none">None</option>
+          <option value="extract_zip">Auto-extract .zip archives</option>
+          <option value="sleep">Sleep PC when queue finishes</option>
+          <option value="shutdown">Shut down PC when queue finishes</option>
+        </select>
+      </label>
+
+      <fieldset class="box">
+        <legend>
+          <label class="check-row inline"><input type="checkbox" name="gamingAuto"><span data-i18n="gamingAutoLabel">Auto-throttle during games / calls</span></label>
+        </legend>
+        <div class="grid2">
+          <label>Gaming Mode Limit (KB/s)<input name="gamingLimit" type="number" min="10" max="10000000"></label>
+          <label>Watched apps (csv)<input name="watchedApps" placeholder="zoom,discord,steam"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="box">
+        <legend>
+          <label class="check-row inline"><input type="checkbox" name="safetyScan"><span data-i18n="safetyScanLabel">Safety Shield scan</span></label>
+        </legend>
+        <label>VirusTotal v3 API Key (optional)<input name="virusTotalKey" type="password" placeholder="Optional API key for hash lookup"></label>
+      </fieldset>
+
+      <fieldset class="box">
+        <legend>
+          <label class="check-row inline"><input type="checkbox" name="schedEnabled"><span data-i18n="schedEnable">Enable download scheduler</span></label>
+        </legend>
+        <div class="grid2">
+          <label><span>Start</span><input name="schedStart" type="time"></label>
+          <label><span>End</span><input name="schedEnd" type="time"></label>
+        </div>
+        <label><span data-i18n="schedLimit">Scheduled speed limit KB/s</span>
+          <input name="schedLimit" type="number" min="0" max="10000000">
+        </label>
+      </fieldset>
+
+      <fieldset class="box">
+        <legend>
+          <label class="check-row inline"><input type="checkbox" name="lanEnabled"><span data-i18n="lanEnable">Enable Mobile PWA / LAN Remote</span></label>
+        </legend>
+        <label><span data-i18n="lanPinLabel">Pairing PIN</span>
+          <input name="lanPin" maxlength="16">
+        </label>
+        <div class="dim" id="lanUrlDisplay"></div>
+      </fieldset>
+
+      <div class="err" id="setErr"></div>
+      <div class="actions">
+        <button type="button" data-close data-i18n="cancel">Cancel</button>
+        <button class="primary" data-i18n="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="aboutDlg" style="text-align:center">
+    <img class="logo" src="/logo.png" alt="ZDM logo" style="width:120px;height:120px">
+    <h3>ZOD Download Manager 3.0</h3>
+    <div class="dim">Polyglot Ultimate Edition: Rust · Python · JavaScript · Kotlin · C · SQLite · Shell · NSIS · Inno Setup</div>
+    <div class="dim" id="aboutCaps" style="margin-top:8px"></div>
+    <div id="pluginList" class="dim" style="margin-top:10px;text-align:start"></div>
+    <div class="actions"><button type="button" data-close class="primary" data-i18n="close">Close</button></div>
+  </dialog>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

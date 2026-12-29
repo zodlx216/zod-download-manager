@@ -1,0 +1,9 @@
+{
+  "name": "com.zod.zdm",
+  "description": "ZOD Download Manager Native Messaging Host",
+  "path": "zdm_native_host.bat",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://eklonbebhejplcekplamhlkkjbljbigo/"
+  ]
+}

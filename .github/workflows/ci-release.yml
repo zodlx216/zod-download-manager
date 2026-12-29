@@ -1,0 +1,93 @@
+name: ZDM Polyglot CI & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test-unix:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Rust, C & Run Python/JS Tests
+        run: bash scripts/build.sh
+
+  release-linux:
+    name: Build Linux Packages (.deb, .rpm, .tar.gz)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install rpmbuild and GTK3/WebKit2GTK headers
+        run: sudo apt-get update && sudo apt-get install -y rpm libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Build .deb, .rpm, .tar.gz, and Browser Extensions
+        run: bash scripts/build-linux-packages.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZDM-Linux-And-Browser-Extensions
+          path: |
+            dist/linux/*.deb
+            dist/linux/*.rpm
+            dist/linux/*.tar.gz
+            dist/extensions/*.zip
+            dist/extensions/*.xpi
+
+  build-kotlin:
+    name: Build Kotlin Companion JAR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10"
+      - name: Build Kotlin JAR
+        working-directory: desktop-kotlin
+        run: gradle build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zdm-desktop-kotlin-jar
+          path: desktop-kotlin/build/libs/*.jar
+
+  release-windows:
+    name: Build Windows Installer (Inno Setup)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+      - name: Build Windows Distribution & Setup Installer
+        shell: pwsh
+        run: .\scripts\build-windows.ps1 -BundlePython
+      - name: Run Python Backend Tests on Windows
+        working-directory: backend-python
+        env:
+          ZDM_CORE_BIN: ${{ github.workspace }}\dist\windows\bin\zdm-core.exe
+        run: python -m unittest discover -v -p "test_*.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZDM-Windows-Installer
+          path: dist/installer/*.exe

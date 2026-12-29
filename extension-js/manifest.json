@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "ZOD Download Manager Connector",
+  "version": "2.0.0",
+  "description": "Auto-capture browser downloads and send links directly to ZOD Download Manager via Native Messaging.",
+  "permissions": ["contextMenus", "downloads", "nativeMessaging", "storage", "notifications"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ZOD Download Manager"
+  }
+}

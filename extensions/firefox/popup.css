@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+body { width: 350px; margin: 0; padding: 12px 14px; font: 13px/1.45 "Segoe UI", system-ui, sans-serif; background: #100020; color: #fff; }
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.top img { width: 34px; height: 34px; border-radius: 8px; }
+.top h3 { margin: 0; font-size: 16px; background: linear-gradient(90deg, #803cff, #f0448b); -webkit-background-clip: text; color: transparent; }
+.top-actions { margin-inline-start: auto; display: flex; gap: 5px; }
+.pill { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 8px; background: #1a0d2e; border: 1px solid #2a1a45; font-size: 12px; margin-bottom: 10px; }
+.pill.ok { border-color: #1f7a5a; color: #7ef2c0; }
+.pill.off { border-color: #6b2440; color: #ff8fb8; }
+.quick-row { display: flex; gap: 6px; margin-bottom: 10px; }
+button { font: inherit; color: #fff; background: #2a1a45; border: 1px solid #3d2a60; border-radius: 7px; padding: 6px 10px; cursor: pointer; }
+button:hover { border-color: #803cff; }
+.primary { background: linear-gradient(90deg, #803cff, #f0448b); border: 0; font-weight: 600; }
+.btn-sm { padding: 3px 7px; font-size: 11px; }
+.quick-row button { flex: 1; }
+.add-box { display: flex; gap: 6px; margin-bottom: 10px; }
+input[type=text], input[type=password], input[type=number] { width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #3d2a60; background: #1a0d2e; color: #fff; font: inherit; }
+.list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; max-height: 180px; overflow-y: auto; }
+.card { background: #1a0d2e; border: 1px solid #2a1a45; border-radius: 8px; padding: 7px 9px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.name { font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dim { color: #b9afc7; font-size: 11px; }
+.bar { height: 4px; background: #100020; border-radius: 2px; overflow: hidden; margin: 5px 0; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #803cff, #f0448b); }
+details { background: #160929; border: 1px solid #2a1a45; border-radius: 8px; padding: 8px 10px; }
+summary { cursor: pointer; color: #d3b8ff; font-weight: 600; font-size: 12px; }
+label { display: block; margin: 7px 0; color: #b9afc7; font-size: 12px; }
+.chk { display: flex; align-items: center; gap: 8px; color: #fff; cursor: pointer; }
+.chk input { width: auto; accent-color: #f0448b; }
+#msg { margin-top: 8px; font-size: 12px; min-height: 16px; color: #7ef2c0; }

@@ -1,0 +1,13 @@
+[Unit]
+Description=ZOD Download Manager Background Daemon
+Documentation=https://github.com/zodlx216/zod-download-manager
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zdm start --no-window
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

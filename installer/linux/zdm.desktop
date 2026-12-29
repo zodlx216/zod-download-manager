@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=ZOD Download Manager
+Name[ar]=مدير التحميلات ZOD
+GenericName=Download Manager
+GenericName[ar]=مدير التحميلات
+Comment=High-speed multi-segment, multi-protocol download manager
+Comment[ar]=مدير تحميلات سريع متعدد الاتصالات والبروتوكولات
+Exec=/usr/bin/zdm start
+Icon=zdm
+Terminal=false
+Categories=Network;FileTransfer;Utility;
+Keywords=download;manager;idm;torrent;http;ftp;hls;
+StartupNotify=true

@@ -1,0 +1,11 @@
+[package]
+name = "zdm-core"
+version = "1.0.0"
+edition = "2021"
+description = "ZOD Download Manager high-performance native core engine (Rust)"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,9 @@
+{
+  "name": "com.zod.zdm",
+  "description": "ZOD Download Manager Native Messaging Host (Firefox - Linux)",
+  "path": "/opt/zdm/native-messaging/zdm_native_host.py",
+  "type": "stdio",
+  "allowed_extensions": [
+    "zdm-connector@zod-software.local"
+  ]
+}

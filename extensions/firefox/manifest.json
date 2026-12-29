@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "ZOD Download Manager Connector",
+  "version": "3.0.0",
+  "description": "High-speed browser integration for ZOD Download Manager (Mozilla Firefox) — auto-capture downloads, forward cookies, grab page links, and control ZDM from the toolbar.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "zdm-connector@zod-software.local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ZOD Download Manager",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "scripts": [
+      "helpers.js",
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "contextMenus",
+    "downloads",
+    "nativeMessaging",
+    "storage",
+    "notifications",
+    "cookies",
+    "alarms",
+    "scripting",
+    "activeTab",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "<all_urls>"
+  ]
+}
