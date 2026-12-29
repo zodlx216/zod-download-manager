@@ -326,6 +326,11 @@ class LanRemoteManager:
                         return
 
                     def do_GET(self):  # noqa: N802
+                        if self.path == "/":
+                            self.send_response(302)
+                            self.send_header("Location", "/remote")
+                            self.end_headers()
+                            return
                         if self.path == "/remote/manifest.webmanifest":
                             body = REMOTE_PWA_MANIFEST.encode("utf-8")
                             self.send_response(200)
@@ -383,7 +388,8 @@ class LanRemoteManager:
                         self.end_headers()
                         self.wfile.write(body)
 
-                self._httpd = http.server.ThreadingHTTPServer(("0.0.0.0", 0), LanHandler)
+                bind_port = int(os.environ.get("ZDM_LAN_PORT") or "0")
+                self._httpd = http.server.ThreadingHTTPServer(("0.0.0.0", bind_port), LanHandler)
                 self._httpd.daemon_threads = True
                 self.port = int(self._httpd.server_address[1])
                 threading.Thread(target=self._httpd.serve_forever, daemon=True).start()
@@ -720,11 +726,16 @@ class ZdmRequestHandler(http.server.BaseHTTPRequestHandler):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="ZOD Download Manager 3.0 (Polyglot Ultimate Edition)")
-    parser.add_argument("--data", default=str(default_data_dir()), help="directory for database and lock files")
+    parser.add_argument("--data", default=os.environ.get("ZDM_DATA_DIR") or str(default_data_dir()), help="directory for database and lock files")
+    parser.add_argument("--downloads", default=os.environ.get("ZDM_DOWNLOADS_DIR") or str(Path.home() / "Downloads"), help="default downloads folder")
     parser.add_argument("--no-window", action="store_true", help="print local URL instead of opening a window")
+    parser.add_argument("--no-idle-exit", action="store_true", help="keep daemon running indefinitely when idle (for servers/Docker)")
     args = parser.parse_args()
 
+    no_idle_exit = args.no_idle_exit or (os.environ.get("ZDM_NO_IDLE_EXIT") == "1")
     data_dir = Path(args.data)
+    downloads_dir = Path(args.downloads)
+    downloads_dir.mkdir(parents=True, exist_ok=True)
     running_file = data_dir / "running"
 
     lock_handle = acquire_instance_lock(data_dir)
@@ -738,10 +749,15 @@ def main() -> int:
 
     stop_event = threading.Event()
     token = secrets.token_hex(24)
-    manager = mgr_mod.DownloadManager(data_dir, Path.home() / "Downloads")
+    manager = mgr_mod.DownloadManager(data_dir, downloads_dir)
     lan_remote = LanRemoteManager(manager)
     manager.on_lan_settings_changed = lan_remote.configure
-    lan_remote.configure(manager.settings.lan_enabled, manager.settings.lan_pin)
+
+    env_lan_enabled = os.environ.get("ZDM_LAN_ENABLED") == "1"
+    env_lan_pin = (os.environ.get("ZDM_LAN_PIN") or "").strip()
+    lan_enabled = env_lan_enabled or manager.settings.lan_enabled
+    lan_pin = env_lan_pin or manager.settings.lan_pin or "246810"
+    lan_remote.configure(lan_enabled, lan_pin)
 
     server = ZdmHttpServer(("127.0.0.1", 0), manager, token, stop_event, lan_remote)
 
@@ -761,6 +777,8 @@ def main() -> int:
     link = f"http://{server.expected_host}/#{token}"
     if args.no_window:
         print(link, flush=True)
+        if lan_enabled and lan_remote.port:
+            print(f"LAN Remote PWA: http://0.0.0.0:{lan_remote.port}/remote", flush=True)
     else:
         open_window(link)
 
@@ -769,7 +787,7 @@ def main() -> int:
             manager.tick(TICK_SEC)
             _, _, busy = manager.snapshot()
             with server.idle_lock:
-                if busy:
+                if busy or no_idle_exit:
                     server.idle_ticks = 0
                 else:
                     server.idle_ticks += 1

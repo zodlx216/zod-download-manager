@@ -119,6 +119,15 @@ bash scripts/install.sh
 zdm start
 ```
 
+### With Docker (Server / NAS)
+
+Run ZDM headless on a home server or NAS with its PIN-protected Remote PWA exposed on port `8765`:
+
+```bash
+docker compose up -d
+# Open http://<your-server-ip>:8765/remote (change ZDM_LAN_PIN in docker-compose.yml first)
+```
+
 ---
 
 ## Browser extensions

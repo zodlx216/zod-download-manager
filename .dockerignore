@@ -1,0 +1,16 @@
+.git/
+bin/
+dist/
+vendor/
+core-rust/target/
+desktop-kotlin/
+desktop-native/
+installer/
+extension-js/
+extensions/
+native-c/
+native-messaging/
+**/__pycache__/
+*.py[cod]
+*.sqlite3*
+.DS_Store

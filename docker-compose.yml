@@ -1,0 +1,16 @@
+services:
+  zdm:
+    build: .
+    container_name: zod-download-manager
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      # Change this 6-digit PIN before exposing on your LAN
+      - ZDM_LAN_PIN=246810
+      - ZDM_LAN_PORT=8765
+      - ZDM_LAN_ENABLED=1
+      - ZDM_NO_IDLE_EXIT=1
+    volumes:
+      - ./data:/data
+      - ./downloads:/downloads
