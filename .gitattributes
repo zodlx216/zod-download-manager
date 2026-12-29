@@ -1,0 +1,30 @@
+# Normalize line endings across Windows, Linux, and macOS
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.rs text eol=lf
+*.c text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.kt text eol=lf
+*.kts text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.spec text eol=lf
+*.service text eol=lf
+*.desktop text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.nsi text eol=crlf
+*.iss text eol=crlf
+
+# Ensure GitHub Linguist counts installers and scripts accurately
+installer/nsis/*.nsi linguist-detectable=true
+installer/inno/*.iss linguist-detectable=true
+installer/linux/*.spec linguist-detectable=true
+scripts/*.sh linguist-detectable=true
+scripts/*.ps1 linguist-detectable=true
