@@ -164,7 +164,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           cat > /tmp/release-notes.md <<'EOF'
-          # ZOD Download Manager 3.0.0 — Liquid Glass Edition
+          # ZOD Download Manager 3.0.0
 
           A complete polyglot release (**Rust + Python + JavaScript + Kotlin + Java + C/C++**) featuring a **Liquid Glass UI** with **Light & Dark Mode**, animated logo splash screen, standalone native desktop windows, a native **Android APK**, zero-prerequisite Windows packaging, native Linux packages, and zero-config Chrome & Firefox MV3 extensions.
 
@@ -190,8 +190,8 @@ jobs:
           - **Automation, Safety & Docker:** `IF → THEN` Automation Rules, Zip-Slip safe extraction, Safety Shield (Defender / ClamAV + optional VirusTotal v3), Adaptive Gaming/Call Mode, Night Scheduler, Docker server support, and Python Plugin System.
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "ZOD Download Manager 3.0.0 — Liquid Glass Edition" --notes-file /tmp/release-notes.md --latest
+            gh release edit "$TAG" --title "ZOD Download Manager 3.0.0" --notes-file /tmp/release-notes.md --latest
             gh release upload "$TAG" release-assets/* --clobber
           else
-            gh release create "$TAG" release-assets/* --title "ZOD Download Manager 3.0.0 — Liquid Glass Edition" --notes-file /tmp/release-notes.md --latest
+            gh release create "$TAG" release-assets/* --title "ZOD Download Manager 3.0.0" --notes-file /tmp/release-notes.md --latest
           fi

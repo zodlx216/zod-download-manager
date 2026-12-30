@@ -4,7 +4,7 @@ export const TRANSLATIONS = {
   en: {
     dir: "ltr",
     subtitle: "ZOD Download Manager 3.0",
-    splashSub: "Liquid Glass Edition · 3.0",
+    splashSub: "Version 3.0",
     themeToLight: "☀️ Light Mode",
     themeToDark: "🌙 Dark Mode",
     tabAll: "Downloads",
@@ -106,7 +106,7 @@ export const TRANSLATIONS = {
   ar: {
     dir: "rtl",
     subtitle: "مدير التحميلات ZOD 3.0",
-    splashSub: "إصدار Liquid Glass · 3.0",
+    splashSub: "الإصدار 3.0",
     themeToLight: "☀️ الوضع المضيء",
     themeToDark: "🌙 الوضع المظلم",
     tabAll: "التحميلات",
