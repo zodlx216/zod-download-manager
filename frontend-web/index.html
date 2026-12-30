@@ -8,14 +8,36 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <div id="splashScreen" role="presentation" aria-label="ZOD Download Manager Splash">
+    <div class="splash-glass">
+      <div class="splash-logo-ring">
+        <img src="/logo.png" alt="ZOD Download Manager" class="splash-logo">
+      </div>
+      <div class="splash-title">ZOD Download Manager</div>
+      <div class="splash-sub" data-i18n="splashSub">Liquid Glass Edition · 3.0</div>
+      <div class="splash-loader"><i></i></div>
+    </div>
+  </div>
+
   <div id="dropOverlay"><span data-i18n="dropHint">Drop links or a .txt file to queue downloads</span></div>
 
-  <nav>
-    <img class="logo" src="/logo.png" alt="ZDM logo">
-    <h1>ZDM</h1>
-    <small data-i18n="subtitle">ZOD Download Manager 3.0</small>
+  <nav class="glass-panel">
+    <div class="brand-row">
+      <img class="logo" src="/logo.png" alt="ZDM logo">
+      <div>
+        <h1>ZDM</h1>
+        <small data-i18n="subtitle">ZOD Download Manager 3.0</small>
+      </div>
+    </div>
     <div id="filters"></div>
-    <button class="end" id="gamingBtn" data-i18n="gamingBtn">Gaming / Call Mode</button>
+    <button class="end" id="themeBtn" data-i18n="themeToggle">☀️ Light Mode</button>
+    <button id="gamingBtn" data-i18n="gamingBtn">Gaming / Call Mode</button>
     <button id="rulesBtn" data-i18n="rulesBtn">Automation Rules</button>
     <button id="statsBtn" data-i18n="statsBtn">Analytics & Export</button>
     <button id="langBtn">العربية</button>
@@ -25,7 +47,31 @@
   </nav>
 
   <main>
-    <header>
+    <div class="app-tabs-wrap">
+      <div class="glass-tabs" id="appTabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="All" role="tab" aria-selected="true">
+          <span class="tab-ico">⬇️</span><span data-i18n="tabAll">Downloads</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="Downloading" role="tab" aria-selected="false">
+          <span class="tab-ico">⚡</span><span data-i18n="tabActive">Active</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="Completed" role="tab" aria-selected="false">
+          <span class="tab-ico">✅</span><span data-i18n="tabDone">Completed</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="Videos" role="tab" aria-selected="false">
+          <span class="tab-ico">🎬</span><span data-i18n="tabMedia">Media</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="Compressed" role="tab" aria-selected="false">
+          <span class="tab-ico">📦</span><span data-i18n="tabArchives">Archives</span>
+        </button>
+      </div>
+      <div class="top-quick-pills">
+        <button type="button" class="icon-pill" id="topThemeBtn" title="Toggle Light / Dark Mode">☀️</button>
+        <button type="button" class="icon-pill" id="topLangBtn" title="Switch Language">AR</button>
+      </div>
+    </div>
+
+    <header class="glass-bar">
       <button class="primary" id="addBtn" title="Ctrl+N" data-i18n="addUrl">Add URL</button>
       <button id="curlBtn" data-i18n="importCurl">Import cURL</button>
       <button id="resumeBtn" data-i18n="resume">Resume</button>
@@ -44,7 +90,7 @@
 
     <div id="list"></div>
 
-    <footer>
+    <footer class="glass-bar">
       <div id="status">Connecting…</div>
       <div class="graph-wrap" title="Live speed history">
         <svg id="speedGraph" viewBox="0 0 180 28" preserveAspectRatio="none">

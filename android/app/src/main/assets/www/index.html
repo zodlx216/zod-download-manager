@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>ZOD Download Manager</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #0b0618;
+      --bg-grad: radial-gradient(circle at 18% 12%, rgba(138, 77, 255, 0.42), transparent 52%),
+                 radial-gradient(circle at 88% 20%, rgba(240, 68, 139, 0.34), transparent 50%),
+                 radial-gradient(circle at 50% 92%, rgba(56, 189, 248, 0.24), transparent 54%),
+                 #0b0618;
+      --glass: rgba(28, 17, 54, 0.56);
+      --glass-strong: rgba(22, 13, 44, 0.80);
+      --card: rgba(36, 22, 68, 0.54);
+      --input: rgba(13, 7, 26, 0.65);
+      --border: rgba(255, 255, 255, 0.15);
+      --border-hi: rgba(255, 255, 255, 0.28);
+      --spec: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      --text: #f8f5ff;
+      --dim: #beb3d8;
+      --accent: #8a4dff;
+      --accent2: #f0448b;
+      --grad: linear-gradient(135deg, #8a4dff 0%, #f0448b 100%);
+      --pill: rgba(255, 255, 255, 0.09);
+      --tab-act: linear-gradient(135deg, rgba(138, 77, 255, 0.42), rgba(240, 68, 139, 0.36));
+      --track: rgba(255, 255, 255, 0.11);
+      --ok-bg: rgba(16, 185, 129, 0.22); --ok: #7ef2c0;
+      --warn-bg: rgba(245, 158, 11, 0.22); --warn: #ffd38a;
+      --err-bg: rgba(244, 63, 94, 0.24); --err: #ff9ab9;
+    }
+    [data-theme="light"] {
+      --bg: #eef2fc;
+      --bg-grad: radial-gradient(circle at 18% 12%, rgba(138, 77, 255, 0.24), transparent 52%),
+                 radial-gradient(circle at 86% 20%, rgba(240, 68, 139, 0.20), transparent 50%),
+                 radial-gradient(circle at 50% 92%, rgba(56, 189, 248, 0.24), transparent 54%),
+                 #eef2fc;
+      --glass: rgba(255, 255, 255, 0.64);
+      --glass-strong: rgba(255, 255, 255, 0.86);
+      --card: rgba(255, 255, 255, 0.72);
+      --input: rgba(255, 255, 255, 0.86);
+      --border: rgba(110, 75, 190, 0.18);
+      --border-hi: rgba(110, 75, 190, 0.34);
+      --spec: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(128, 60, 255, 0.08);
+      --shadow: 0 12px 30px rgba(78, 52, 145, 0.12);
+      --text: #1b1230;
+      --dim: #5d5279;
+      --accent: #7434f2;
+      --accent2: #e02d78;
+      --grad: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+      --pill: rgba(124, 58, 237, 0.09);
+      --tab-act: linear-gradient(135deg, rgba(124, 58, 237, 0.20), rgba(236, 72, 153, 0.18));
+      --track: rgba(27, 18, 48, 0.10);
+      --ok-bg: rgba(16, 185, 129, 0.16); --ok: #047857;
+      --warn-bg: rgba(245, 158, 11, 0.18); --warn: #b45309;
+      --err-bg: rgba(225, 29, 72, 0.14); --err: #be123c;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg-grad);
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 96px;
+      transition: background-color 0.3s ease, color 0.25s ease;
+    }
+
+    /* Animated Splash Screen */
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg-grad); background-color: var(--bg);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s;
+    }
+    #splash.hide { opacity: 0; transform: scale(1.06); visibility: hidden; pointer-events: none; }
+    .sp-box {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 36px 40px; border-radius: 34px;
+      background: var(--glass);
+      backdrop-filter: blur(34px) saturate(200%);
+      -webkit-backdrop-filter: blur(34px) saturate(200%);
+      border: 1px solid var(--border-hi);
+      box-shadow: var(--spec), 0 26px 64px rgba(0, 0, 0, 0.35);
+      animation: spIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .sp-ring {
+      width: 120px; height: 120px; border-radius: 32px;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.34), rgba(138,77,255,0.16));
+      border: 1px solid var(--border-hi);
+      box-shadow: var(--spec), 0 14px 36px rgba(138, 77, 255, 0.42);
+      animation: spPulse 1.9s ease-in-out infinite;
+    }
+    .sp-ring img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 8px 18px rgba(128, 60, 255, 0.45)); }
+    .sp-title { margin-top: 18px; font-size: 20px; font-weight: 800; background: var(--grad); -webkit-background-clip: text; color: transparent; }
+    .sp-sub { margin-top: 4px; font-size: 12px; color: var(--dim); }
+    .sp-bar { margin-top: 20px; width: 150px; height: 5px; border-radius: 999px; background: var(--track); overflow: hidden; position: relative; }
+    .sp-bar i { position: absolute; inset-block: 0; width: 55%; border-radius: 999px; background: var(--grad); animation: spSlide 1s ease-in-out infinite; }
+    @keyframes spIn { from { opacity: 0; transform: scale(0.86) translateY(16px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes spPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes spSlide { 0% { left: -55%; } 100% { left: 100%; } }
+
+    /* Top Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      margin: 12px 14px 10px;
+      padding: 10px 14px;
+      border-radius: 24px;
+      background: var(--glass);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--border);
+      box-shadow: var(--spec), var(--shadow);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(138, 77, 255, 0.35)); }
+    .brand b { display: block; font-size: 16px; line-height: 1.1; background: var(--grad); -webkit-background-clip: text; color: transparent; }
+    .brand small { font-size: 11px; color: var(--dim); }
+    .top-btns { display: flex; gap: 6px; }
+    .pill-ico {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); background: var(--pill); color: var(--text);
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      box-shadow: var(--spec);
+    }
+
+    /* Main Pages */
+    .page { display: none; padding: 0 14px; animation: fadeUp 0.24s ease; }
+    .page.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .glass-card {
+      background: var(--card);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      border: 1px solid var(--border);
+      box-shadow: var(--spec), var(--shadow);
+      border-radius: 22px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi { text-align: center; padding: 11px 6px; border-radius: 18px; background: var(--glass); border: 1px solid var(--border); box-shadow: var(--spec); backdrop-filter: blur(20px); }
+    .kpi b { display: block; font-size: 15px; color: var(--text); }
+    .kpi span { font-size: 11px; color: var(--dim); }
+
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .chip {
+      padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--glass); color: var(--dim); font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .chip.on { background: var(--tab-act); color: var(--text); border-color: var(--border-hi); box-shadow: var(--spec); }
+
+    .dl-item {
+      background: var(--card); backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--border); box-shadow: var(--spec), 0 8px 22px rgba(0,0,0,0.12);
+      border-radius: 20px; padding: 13px 14px; margin-bottom: 10px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .dl-name { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge { font-size: 11px; padding: 2px 9px; border-radius: 999px; font-weight: 700; background: var(--pill); color: var(--dim); flex: none; }
+    .badge.downloading { background: var(--tab-act); color: var(--text); }
+    .badge.completed { background: var(--ok-bg); color: var(--ok); }
+    .badge.paused { background: var(--warn-bg); color: var(--warn); }
+    .badge.failed { background: var(--err-bg); color: var(--err); }
+    .bar { height: 7px; border-radius: 999px; background: var(--track); overflow: hidden; margin: 9px 0 7px; }
+    .bar i { display: block; height: 100%; border-radius: 999px; background: var(--grad); transition: width 0.25s ease; }
+    .dim { font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
+    .err-txt { font-size: 12px; color: var(--err); margin-top: 4px; }
+    .btn-row { display: flex; gap: 6px; margin-top: 8px; }
+
+    button.btn {
+      font: inherit; font-weight: 600; font-size: 13px;
+      padding: 8px 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--pill); color: var(--text);
+      box-shadow: var(--spec); cursor: pointer;
+    }
+    button.btn-primary {
+      width: 100%; padding: 12px 18px; border-radius: 16px;
+      background: var(--grad); color: #fff; font-weight: 700; font-size: 15px;
+      border: 1px solid rgba(255,255,255,0.3);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 10px 24px rgba(138, 77, 255, 0.38);
+      cursor: pointer;
+    }
+    button.btn-sm { padding: 5px 11px; font-size: 12px; }
+
+    label { display: block; font-size: 12px; color: var(--dim); margin: 10px 0 5px; font-weight: 600; }
+    input, textarea {
+      width: 100%; font: inherit; color: var(--text); background: var(--input);
+      border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    input[type="range"] { padding: 0; accent-color: var(--accent2); background: transparent; border: 0; }
+
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid var(--border);
+    }
+    .setting-row:last-child { border-bottom: 0; }
+    .switch {
+      display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px;
+      background: var(--input); border: 1px solid var(--border);
+    }
+    .switch button {
+      border: 0; background: transparent; color: var(--dim);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .switch button.on { background: var(--grad); color: #fff; }
+
+    /* Floating Liquid Glass Bottom Tab Bar */
+    .bottom-dock {
+      position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 60;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+      padding: 6px;
+      border-radius: 28px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(34px) saturate(210%);
+      -webkit-backdrop-filter: blur(34px) saturate(210%);
+      border: 1px solid var(--border-hi);
+      box-shadow: var(--spec), 0 18px 42px rgba(0, 0, 0, 0.35);
+    }
+    .dock-tab {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      padding: 7px 4px; border-radius: 22px; border: 1px solid transparent;
+      background: transparent; color: var(--dim); font-size: 11px; font-weight: 600; cursor: pointer;
+      transition: background 0.2s, color 0.2s, transform 0.14s;
+    }
+    .dock-tab .ico { font-size: 18px; line-height: 1; }
+    .dock-tab.active {
+      background: var(--tab-act); color: var(--text);
+      border-color: var(--border-hi); box-shadow: var(--spec);
+    }
+
+    .spark-box { height: 74px; border-radius: 16px; background: var(--input); border: 1px solid var(--border); padding: 8px; margin-top: 8px; }
+    #toast {
+      position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%) translateY(10px);
+      background: var(--glass-strong); backdrop-filter: blur(26px);
+      border: 1px solid var(--accent); color: var(--text);
+      padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: 0.22s; z-index: 90; white-space: nowrap;
+      box-shadow: var(--spec), var(--shadow);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .empty { text-align: center; padding: 34px 16px; color: var(--dim); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div id="splash" onclick="dismissSplash()">
+    <div class="sp-box">
+      <div class="sp-ring"><img src="logo.png" alt="ZDM Logo"></div>
+      <div class="sp-title">ZOD Download Manager</div>
+      <div class="sp-sub" id="spSub">Liquid Glass Edition · 3.0</div>
+      <div class="sp-bar"><i></i></div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="logo.png" alt="ZDM">
+      <div>
+        <b>ZDM 3.0</b>
+        <small id="brandSub">Liquid Glass</small>
+      </div>
+    </div>
+    <div class="top-btns">
+      <button class="pill-ico" id="quickThemeBtn" title="Theme">☀️</button>
+      <button class="pill-ico" id="quickLangBtn" title="Language">EN</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: Downloads -->
+  <section id="tab-downloads" class="page active">
+    <div class="kpi-row">
+      <div class="kpi"><b id="kpiSpeed">0 B/s</b><span data-t="speed">السرعة</span></div>
+      <div class="kpi"><b id="kpiActive">0</b><span data-t="active">نشط</span></div>
+      <div class="kpi"><b id="kpiDone">0</b><span data-t="done">مكتمل</span></div>
+    </div>
+    <div class="chips" id="filterChips">
+      <button class="chip on" data-f="all" data-t="fAll">الكل</button>
+      <button class="chip" data-f="downloading" data-t="fDl">قيد التحميل</button>
+      <button class="chip" data-f="completed" data-t="fDone">مكتمل</button>
+      <button class="chip" data-f="paused" data-t="fPause">متوقف</button>
+      <button class="chip" data-f="failed" data-t="fFail">فشل</button>
+    </div>
+    <div id="dlList"></div>
+  </section>
+
+  <!-- TAB 2: Add / Batch / cURL -->
+  <section id="tab-add" class="page">
+    <div class="glass-card">
+      <div class="row">
+        <b style="font-size:16px" data-t="addTitle">إضافة تحميل جديد</b>
+        <button class="btn btn-sm" id="pasteBtn" data-t="paste">📋 لصق</button>
+      </div>
+      <label data-t="urlLbl">الرابط (أو نمط متسلسل مثل [01-10] أو أمر Copy as cURL)</label>
+      <textarea id="addUrl" rows="3" placeholder="https://example.com/file.zip"></textarea>
+      <label data-t="nameLbl">اسم الملف (اختياري)</label>
+      <input id="addName" placeholder="my-file.zip">
+      <label><span data-t="connLbl">عدد الاتصالات المتوازية:</span> <b id="connVal">6</b></label>
+      <input id="addConns" type="range" min="1" max="16" value="6">
+      <div style="margin-top:14px">
+        <button class="btn-primary" id="startDlBtn" data-t="startDl">⬇️ بدء التحميل الآن</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Active + Live Speed Graph -->
+  <section id="tab-active" class="page">
+    <div class="glass-card">
+      <div class="row">
+        <b data-t="liveGraph">مراقبة السرعة المباشرة</b>
+        <span class="badge downloading" id="liveSpeedBadge">0 B/s</span>
+      </div>
+      <div class="spark-box">
+        <svg viewBox="0 0 300 58" preserveAspectRatio="none" style="width:100%;height:100%">
+          <defs>
+            <linearGradient id="ag" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0%" stop-color="#8a4dff"/>
+              <stop offset="100%" stop-color="#f0448b"/>
+            </linearGradient>
+          </defs>
+          <polyline id="sparkLine" fill="none" stroke="url(#ag)" stroke-width="2.5" stroke-linecap="round" points="0,56 300,56"/>
+        </svg>
+      </div>
+    </div>
+    <div id="activeList"></div>
+  </section>
+
+  <!-- TAB 4: PC Remote Sync -->
+  <section id="tab-remote" class="page">
+    <div class="glass-card">
+      <b style="font-size:16px" data-t="pcTitle">التحكم بـ ZDM على الكمبيوتر (Wi-Fi)</b>
+      <p class="dim" data-t="pcDesc">اربط هاتفك ببرنامج ZDM على جهازك عبر الشبكة المحلية باستخدام عنوان LAN ورمز PIN.</p>
+      <label data-t="pcHost">عنوان ZDM على الكمبيوتر</label>
+      <input id="pcHost" placeholder="http://192.168.1.10:8765">
+      <label data-t="pcPin">رمز الاقتران (PIN)</label>
+      <input id="pcPin" type="password" placeholder="246810">
+      <div class="btn-row">
+        <button class="btn" id="pcSaveBtn" data-t="pcConnect">اتصال ومزامنة</button>
+      </div>
+      <label data-t="pcSendLbl" style="margin-top:14px">إرسال رابط إلى الكمبيوتر</label>
+      <input id="pcSendUrl" placeholder="https://…">
+      <div style="margin-top:10px">
+        <button class="btn-primary" id="pcSendBtn" data-t="pcSend">🚀 إرسال للكمبيوتر</button>
+      </div>
+    </div>
+    <div id="pcItems"></div>
+  </section>
+
+  <!-- TAB 5: Settings -->
+  <section id="tab-settings" class="page">
+    <div class="glass-card">
+      <div class="setting-row">
+        <div>
+          <b data-t="themeLbl">المظهر (Liquid Glass)</b>
+          <div class="dim" data-t="themeSub">التبديل بين الوضع المظلم والمضيء</div>
+        </div>
+        <div class="switch">
+          <button id="swDark" class="on">🌙</button>
+          <button id="swLight">☀️</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <b data-t="langLbl">اللغة / Language</b>
+          <div class="dim">العربية RTL · English LTR</div>
+        </div>
+        <div class="switch">
+          <button id="swAr" class="on">العربية</button>
+          <button id="swEn">EN</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <b data-t="folderLbl">مجلد الحفظ على الجهاز</b>
+          <div class="dim" id="folderPath">/Downloads/ZDM</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <button class="btn" id="clearDoneBtn" data-t="clearDone">🧹 مسح التحميلات المكتملة</button>
+        <button class="btn" id="replaySplashBtn" data-t="replaySplash">✨ عرض الشعار</button>
+      </div>
+    </div>
+    <div class="glass-card" style="text-align:center">
+      <img src="logo.png" alt="ZDM" style="width:68px;height:68px;object-fit:contain">
+      <div style="font-weight:800;font-size:16px;margin-top:6px">ZOD Download Manager 3.0</div>
+      <div class="dim">Android Liquid Glass · Multi-Segment Engine + PC Sync</div>
+    </div>
+  </section>
+
+  <nav class="bottom-dock" role="tablist">
+    <button class="dock-tab active" data-page="downloads"><span class="ico">⬇️</span><span data-t="navHome">التحميلات</span></button>
+    <button class="dock-tab" data-page="add"><span class="ico">➕</span><span data-t="navAdd">إضافة</span></button>
+    <button class="dock-tab" data-page="active"><span class="ico">⚡</span><span data-t="navActive">النشط</span></button>
+    <button class="dock-tab" data-page="remote"><span class="ico">🖥️</span><span data-t="navPc">الكمبيوتر</span></button>
+    <button class="dock-tab" data-page="settings"><span class="ico">⚙️</span><span data-t="navSet">الإعدادات</span></button>
+  </nav>
+
+  <div id="toast"></div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const hasNative = typeof window.ZdmAndroid !== "undefined";
+    const I18N = {
+      ar: {
+        dir: "rtl", spSub: "إصدار Liquid Glass · 3.0", speed: "السرعة", active: "نشط", done: "مكتمل",
+        fAll: "الكل", fDl: "قيد التحميل", fDone: "مكتمل", fPause: "متوقف", fFail: "فشل",
+        addTitle: "إضافة تحميل جديد", paste: "📋 لصق", urlLbl: "الرابط (أو نمط [01-10] أو Copy as cURL)",
+        nameLbl: "اسم الملف (اختياري)", connLbl: "عدد الاتصالات المتوازية:", startDl: "⬇️ بدء التحميل الآن",
+        liveGraph: "مراقبة السرعة المباشرة", pcTitle: "التحكم بـ ZDM على الكمبيوتر (Wi-Fi)",
+        pcDesc: "اربط هاتفك ببرنامج ZDM على جهازك عبر الشبكة المحلية باستخدام عنوان LAN ورمز PIN.",
+        pcHost: "عنوان ZDM على الكمبيوتر", pcPin: "رمز الاقتران (PIN)", pcConnect: "اتصال ومزامنة",
+        pcSendLbl: "إرسال رابط إلى الكمبيوتر", pcSend: "🚀 إرسال للكمبيوتر",
+        themeLbl: "المظهر (Liquid Glass)", themeSub: "التبديل بين الوضع المظلم والمضيء",
+        langLbl: "اللغة / Language", folderLbl: "مجلد الحفظ على الجهاز",
+        clearDone: "🧹 مسح التحميلات المكتملة", replaySplash: "✨ عرض الشعار",
+        navHome: "التحميلات", navAdd: "إضافة", navActive: "النشط", navPc: "الكمبيوتر", navSet: "الإعدادات",
+        empty: "لا توجد تحميلات هنا. انتقل لتبويب «إضافة» لبدء تحميل جديد.",
+        noActive: "لا توجد تحميلات نشطة حالياً.",
+        queued: "تم بدء التحميل بنجاح!", badUrl: "يرجى إدخال رابط HTTP/HTTPS صحيح.",
+      },
+      en: {
+        dir: "ltr", spSub: "Liquid Glass Edition · 3.0", speed: "Speed", active: "Active", done: "Done",
+        fAll: "All", fDl: "Downloading", fDone: "Completed", fPause: "Paused", fFail: "Failed",
+        addTitle: "Add New Download", paste: "📋 Paste", urlLbl: "URL (or batch [01-10] / Copy as cURL)",
+        nameLbl: "File Name (optional)", connLbl: "Parallel connections:", startDl: "⬇️ Start Download",
+        liveGraph: "Live Speed Monitor", pcTitle: "Desktop ZDM Remote (Wi-Fi)",
+        pcDesc: "Pair your phone with Desktop ZDM over local Wi-Fi using its LAN address and 6-digit PIN.",
+        pcHost: "Desktop ZDM URL", pcPin: "Pairing PIN", pcConnect: "Connect & Sync",
+        pcSendLbl: "Send link to Desktop", pcSend: "🚀 Send to PC",
+        themeLbl: "Appearance (Liquid Glass)", themeSub: "Switch between Dark & Light Glass",
+        langLbl: "Language / اللغة", folderLbl: "Device Download Folder",
+        clearDone: "🧹 Clear Completed", replaySplash: "✨ Show Splash",
+        navHome: "Downloads", navAdd: "Add", navActive: "Active", navPc: "PC Sync", navSet: "Settings",
+        empty: "No downloads yet. Open the Add tab to start downloading.",
+        noActive: "No active downloads right now.",
+        queued: "Download started!", badUrl: "Please enter a valid HTTP/HTTPS link.",
+      },
+    };
+
+    let lang = localStorage.zdmMobLang || "ar";
+    let theme = localStorage.zdmMobTheme || "dark";
+    let activeFilter = "all";
+    let speedPoints = new Array(28).fill(0);
+    let demoItems = [];
+
+    function toast(msg) {
+      const t = $("#toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__tt);
+      window.__tt = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function dismissSplash() { $("#splash").classList.add("hide"); }
+    setTimeout(dismissSplash, 1150);
+
+    function applyTheme(next) {
+      theme = next === "light" ? "light" : "dark";
+      localStorage.zdmMobTheme = theme;
+      document.documentElement.setAttribute("data-theme", theme);
+      $("#quickThemeBtn").textContent = theme === "dark" ? "☀️" : "🌙";
+      $("#swDark").classList.toggle("on", theme === "dark");
+      $("#swLight").classList.toggle("on", theme === "light");
+      if (hasNative && ZdmAndroid.setTheme) {
+        try { ZdmAndroid.setTheme(theme === "dark"); } catch {}
+      }
+    }
+
+    function applyLang(next) {
+      lang = I18N[next] ? next : "ar";
+      localStorage.zdmMobLang = lang;
+      const d = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = d.dir;
+      $("#quickLangBtn").textContent = lang === "ar" ? "EN" : "ع";
+      $("#spSub").textContent = d.spSub;
+      $("#swAr").classList.toggle("on", lang === "ar");
+      $("#swEn").classList.toggle("on", lang === "en");
+      document.querySelectorAll("[data-t]").forEach((n) => {
+        const k = n.getAttribute("data-t");
+        if (d[k]) n.textContent = d[k];
+      });
+      refresh();
+    }
+
+    function fmtBytes(n) {
+      if (!n || n < 0) return "0 B";
+      const u = ["B", "KB", "MB", "GB"];
+      let i = 0, v = n;
+      while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+      return `${v.toFixed(i ? 1 : 0)} ${u[i]}`;
+    }
+
+    function extractUrls(raw) {
+      const s = String(raw || "").trim();
+      if (/^curl\s+/i.test(s)) {
+        const m = s.match(/https?:\/\/[^\s'"]+/i);
+        return m ? [m[0]] : [];
+      }
+      const lines = s.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+      const out = [];
+      for (const line of lines) {
+        const pat = line.match(/^(.*)\[(\d+)-(\d+)\](.*)$/);
+        if (pat) {
+          const a = parseInt(pat[2], 10), b = parseInt(pat[3], 10), pad = pat[2].length;
+          if (b >= a && (b - a) <= 50) {
+            for (let k = a; k <= b; k++) out.push(pat[1] + String(k).padStart(pad, "0") + pat[4]);
+            continue;
+          }
+        }
+        if (/^https?:\/\//i.test(line)) out.push(line);
+      }
+      return out;
+    }
+
+    function switchTab(page) {
+      document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === `tab-${page}`));
+      document.querySelectorAll(".dock-tab").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+      if (page === "remote") pollPc();
+    }
+    document.querySelectorAll(".dock-tab").forEach((b) => b.onclick = () => switchTab(b.dataset.page));
+
+    document.querySelectorAll("#filterChips .chip").forEach((c) => {
+      c.onclick = () => {
+        activeFilter = c.dataset.f;
+        document.querySelectorAll("#filterChips .chip").forEach((x) => x.classList.toggle("on", x === c));
+        refresh();
+      };
+    });
+
+    $("#quickThemeBtn").onclick = () => applyTheme(theme === "dark" ? "light" : "dark");
+    $("#swDark").onclick = () => applyTheme("dark");
+    $("#swLight").onclick = () => applyTheme("light");
+    $("#quickLangBtn").onclick = () => applyLang(lang === "ar" ? "en" : "ar");
+    $("#swAr").onclick = () => applyLang("ar");
+    $("#swEn").onclick = () => applyLang("en");
+    $("#addConns").oninput = () => ($("#connVal").textContent = $("#addConns").value);
+
+    $("#replaySplashBtn").onclick = () => {
+      $("#splash").classList.remove("hide");
+      setTimeout(dismissSplash, 1150);
+    };
+
+    $("#pasteBtn").onclick = async () => {
+      let txt = "";
+      if (hasNative) txt = ZdmAndroid.getClipboardText() || "";
+      else if (navigator.clipboard) { try { txt = await navigator.clipboard.readText(); } catch {} }
+      if (txt) $("#addUrl").value = txt;
+    };
+
+    $("#startDlBtn").onclick = () => {
+      const urls = extractUrls($("#addUrl").value);
+      if (!urls.length) { toast(I18N[lang].badUrl); return; }
+      const name = urls.length === 1 ? $("#addName").value.trim() : "";
+      const conns = parseInt($("#addConns").value, 10) || 6;
+      for (const u of urls) {
+        if (hasNative) ZdmAndroid.addDownload(u, name, conns);
+        else demoItems.unshift({ id: Date.now(), url: u, name: name || u.split("/").pop() || "file.bin", status: "queued", size: 0, done: 0, speed: 0 });
+      }
+      $("#addUrl").value = "";
+      $("#addName").value = "";
+      toast(I18N[lang].queued);
+      switchTab("downloads");
+      refresh();
+    };
+
+    $("#clearDoneBtn").onclick = () => {
+      if (hasNative) ZdmAndroid.clearCompleted();
+      else demoItems = demoItems.filter((x) => x.status !== "completed");
+      toast(I18N[lang].clearDone);
+      refresh();
+    };
+
+    function renderList(container, list, emptyMsg) {
+      container.replaceChildren();
+      if (!list.length) {
+        const e = document.createElement("div");
+        e.className = "empty glass-card";
+        e.textContent = emptyMsg;
+        container.append(e);
+        return;
+      }
+      for (const it of list) {
+        const pct = it.status === "completed" ? 100 : (it.size > 0 ? Math.min(100, (it.done / it.size) * 100) : 0);
+        const card = document.createElement("div");
+        card.className = "dl-item";
+
+        const top = document.createElement("div");
+        top.className = "row";
+        const nm = document.createElement("span"); nm.className = "dl-name"; nm.textContent = it.name || it.url;
+        const bg = document.createElement("span"); bg.className = `badge ${it.status}`; bg.textContent = it.status;
+        top.append(nm, bg);
+
+        const bar = document.createElement("div"); bar.className = "bar";
+        const fill = document.createElement("i"); fill.style.width = `${pct.toFixed(1)}%`;
+        bar.append(fill);
+
+        const meta = document.createElement("div"); meta.className = "row dim";
+        const left = document.createElement("span");
+        left.textContent = `${fmtBytes(it.done)} / ${it.size > 0 ? fmtBytes(it.size) : "?"} (${pct.toFixed(0)}%)`;
+        const right = document.createElement("span");
+        right.textContent = it.status === "downloading" ? `${fmtBytes(it.speed)}/s` : "";
+        meta.append(left, right);
+
+        card.append(top, bar, meta);
+        if (it.error) {
+          const er = document.createElement("div"); er.className = "err-txt"; er.textContent = it.error;
+          card.append(er);
+        }
+        if (it.sha256) {
+          const sh = document.createElement("div"); sh.className = "dim";
+          sh.textContent = `SHA-256: ${it.sha256.slice(0, 18)}…`;
+          card.append(sh);
+        }
+
+        const btns = document.createElement("div"); btns.className = "btn-row";
+        if (it.status === "downloading" || it.status === "queued") {
+          const p = document.createElement("button"); p.className = "btn btn-sm"; p.textContent = "⏸";
+          p.onclick = () => { if (hasNative) ZdmAndroid.pause(it.id); else it.status = "paused"; refresh(); };
+          btns.append(p);
+        } else if (it.status === "paused" || it.status === "failed") {
+          const r = document.createElement("button"); r.className = "btn btn-sm"; r.textContent = "▶";
+          r.onclick = () => { if (hasNative) ZdmAndroid.resume(it.id); else it.status = "downloading"; refresh(); };
+          btns.append(r);
+        }
+        const del = document.createElement("button"); del.className = "btn btn-sm"; del.textContent = "🗑";
+        del.onclick = () => { if (hasNative) ZdmAndroid.remove(it.id, false); else demoItems = demoItems.filter((x) => x.id !== it.id); refresh(); };
+        btns.append(del);
+        card.append(btns);
+        container.append(card);
+      }
+    }
+
+    function updateSparkline(speed) {
+      speedPoints.push(speed);
+      if (speedPoints.length > 28) speedPoints.shift();
+      const max = Math.max(1024, ...speedPoints);
+      const pts = speedPoints.map((v, i) => `${(i / (speedPoints.length - 1)) * 300},${(56 - (v / max) * 50).toFixed(1)}`).join(" ");
+      $("#sparkLine").setAttribute("points", pts);
+    }
+
+    function refresh() {
+      let state = { items: demoItems, totalSpeed: 0, activeCount: 0, folder: "/Downloads/ZDM" };
+      if (hasNative) {
+        try { state = JSON.parse(ZdmAndroid.getState()); } catch {}
+      }
+      const list = state.items || [];
+      const doneCount = list.filter((i) => i.status === "completed").length;
+      $("#kpiSpeed").textContent = `${fmtBytes(state.totalSpeed)}/s`;
+      $("#kpiActive").textContent = String(state.activeCount || 0);
+      $("#kpiDone").textContent = String(doneCount);
+      $("#liveSpeedBadge").textContent = `${fmtBytes(state.totalSpeed)}/s`;
+      $("#folderPath").textContent = state.folder || "/Downloads/ZDM";
+      updateSparkline(state.totalSpeed || 0);
+
+      const filtered = activeFilter === "all" ? list : list.filter((i) => i.status === activeFilter);
+      renderList($("#dlList"), filtered, I18N[lang].empty);
+      renderList($("#activeList"), list.filter((i) => i.status === "downloading" || i.status === "queued"), I18N[lang].noActive);
+    }
+
+    // Desktop PC LAN Remote Sync
+    $("#pcHost").value = localStorage.zdmPcHost || "";
+    $("#pcPin").value = localStorage.zdmPcPin || "";
+
+    async function callPc(ep, body = {}) {
+      const host = $("#pcHost").value.trim().replace(/\/+$/, "");
+      const pin = $("#pcPin").value.trim();
+      if (!host || !pin) return null;
+      if (hasNative && ZdmAndroid.remoteRequest) {
+        const res = JSON.parse(ZdmAndroid.remoteRequest(host, pin, ep, JSON.stringify(body)));
+        if (!res.ok) throw new Error(res.error || `HTTP ${res.status}`);
+        return res.body ? JSON.parse(res.body) : {};
+      }
+      const r = await fetch(`${host}/remote/${ep}`, {
+        method: "POST",
+        headers: { "X-Pin": pin, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+      return data;
+    }
+
+    async function pollPc() {
+      const box = $("#pcItems");
+      if (!$("#pcHost").value.trim() || !$("#pcPin").value.trim()) return;
+      try {
+        const d = await callPc("state");
+        const items = (d?.items || []).slice().reverse().slice(0, 12);
+        box.replaceChildren();
+        for (const it of items) {
+          const pct = it.Status === "completed" ? 100 : (it.Size > 0 ? Math.min(100, (it.Done / it.Size) * 100) : 0);
+          const card = document.createElement("div"); card.className = "dl-item";
+          card.innerHTML = `<div class="row"><span class="dl-name"></span><span class="badge"></span></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="dim">${pct.toFixed(0)}%</div>`;
+          card.querySelector(".dl-name").textContent = it.Name || it.URL;
+          card.querySelector(".badge").textContent = it.Status;
+          box.append(card);
+        }
+      } catch (e) {
+        box.innerHTML = `<div class="glass-card err-txt"></div>`;
+        box.querySelector(".err-txt").textContent = e.message;
+      }
+    }
+
+    $("#pcSaveBtn").onclick = () => {
+      localStorage.zdmPcHost = $("#pcHost").value.trim();
+      localStorage.zdmPcPin = $("#pcPin").value.trim();
+      pollPc();
+      toast("Syncing with Desktop ZDM…");
+    };
+
+    $("#pcSendBtn").onclick = async () => {
+      const url = $("#pcSendUrl").value.trim();
+      if (!url) return;
+      try {
+        await callPc("add", { urls: url });
+        $("#pcSendUrl").value = "";
+        toast("Sent to Desktop ZDM!");
+        pollPc();
+      } catch (e) { toast(e.message); }
+    };
+
+    // Android Share Sheet callback
+    window.__zdmSharedUrl = (shared) => {
+      $("#addUrl").value = shared;
+      switchTab("add");
+      dismissSplash();
+    };
+
+    applyTheme(theme);
+    applyLang(lang);
+    setInterval(refresh, 900);
+  </script>
+</body>
+</html>

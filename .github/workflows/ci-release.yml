@@ -116,6 +116,7 @@ jobs:
           bash scripts/build.sh
           bash scripts/build-windows-cross.sh
           bash scripts/build-linux-packages.sh
+          bash scripts/build-android-apk.sh
       - name: Assemble release bundle & SHA256SUMS.txt
         run: |
           mkdir -p release-assets
@@ -123,6 +124,7 @@ jobs:
           cp dist/linux/zdm_3.0.0_amd64.deb release-assets/
           cp dist/linux/zdm-3.0.0-1.x86_64.rpm release-assets/
           cp dist/linux/zdm-3.0.0-linux-x86_64.tar.gz release-assets/
+          cp dist/android/ZDM-Android-3.0.0.apk release-assets/
           cp dist/extensions/zdm-chrome-extension-3.0.0.zip release-assets/
           cp dist/extensions/zdm-firefox-extension-3.0.0.xpi release-assets/
           python3 - <<'PY'
@@ -150,6 +152,7 @@ jobs:
               zdm_3.0.0_amd64.deb \
               zdm-3.0.0-1.x86_64.rpm \
               zdm-3.0.0-linux-x86_64.tar.gz \
+              ZDM-Android-3.0.0.apk \
               zdm-chrome-extension-3.0.0.zip \
               zdm-firefox-extension-3.0.0.xpi \
               zod-download-manager-v3.zip > SHA256SUMS.txt
@@ -161,15 +164,16 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           cat > /tmp/release-notes.md <<'EOF'
-          # ZOD Download Manager 3.0.0
+          # ZOD Download Manager 3.0.0 — Liquid Glass Edition
 
-          A complete polyglot release (**Rust + Python + JavaScript + Kotlin + C/C++**) with standalone native desktop windows, zero-prerequisite Windows packaging, native Linux packages, and zero-config Chrome & Firefox MV3 extensions.
+          A complete polyglot release (**Rust + Python + JavaScript + Kotlin + Java + C/C++**) featuring a **Liquid Glass UI** with **Light & Dark Mode**, animated logo splash screen, standalone native desktop windows, a native **Android APK**, zero-prerequisite Windows packaging, native Linux packages, and zero-config Chrome & Firefox MV3 extensions.
 
           ## Downloads
 
           | Platform / Browser | File | Details |
           | :--- | :--- | :--- |
           | **Windows (x64)** | `ZDM-Setup-3.0.0.exe` | **Zero prerequisites** — bundles standalone Python 3.12.8 Embeddable, native Win32 + Dark Titlebar + WebView2 window (`zdm-desktop.exe`), Rust `zdm-core.exe`, plugins, extensions, and automatic Chrome/Edge/Firefox Native Messaging registration. |
+          | **Android (7.0 – 15)** | `ZDM-Android-3.0.0.apk` | Native Android app with Liquid Glass UI, animated splash screen, 5 bottom tabs, Light/Dark mode, multi-segment downloader, Share-sheet support, and Desktop PC Wi-Fi sync. |
           | **Debian / Ubuntu / Mint / Pop!_OS** | `zdm_3.0.0_amd64.deb` | `sudo apt install ./zdm_3.0.0_amd64.deb` — includes native GTK 3 + WebKit2GTK window (`zdm-desktop`), Rust core, desktop menu entry, systemd user service, and browser Native Messaging. |
           | **Fedora / RHEL / openSUSE** | `zdm-3.0.0-1.x86_64.rpm` | `sudo dnf install ./zdm-3.0.0-1.x86_64.rpm` — includes `zdm-desktop`, Rust core, systemd user service, and browser Native Messaging. |
           | **Any Linux (Portable / Rootless)** | `zdm-3.0.0-linux-x86_64.tar.gz` | Extract and run `./zdm start` or `./install-user.sh` for user-level installation. |
@@ -179,15 +183,15 @@ jobs:
           | **Checksums** | `SHA256SUMS.txt` | SHA-256 checksums for all release assets. |
 
           ## Highlights
+          - **Liquid Glass UI (Light & Dark Mode):** Frosted translucent glass surfaces, floating app tabs, animated ZDM logo splash screen on launch, and instant English (`LTR`) / Arabic (`RTL`) switching across Desktop and Android.
           - **High-Speed Engine:** Up to 32 concurrent connections, dynamic work-stealing, multi-mirror & Metalink failover, SQLite WAL crash-safe resume, and Rust native SHA-256/MD5 & atomic file publishing.
-          - **Native Standalone Desktop Windows:** GTK 3 + WebKit2GTK on Linux (`zdm-desktop`) and Win32 + WebView2 on Windows (`zdm-desktop.exe`), with automatic browser fallback.
+          - **Native Standalone Desktop Windows & Android App:** GTK 3 + WebKit2GTK on Linux (`zdm-desktop`), Win32 + WebView2 on Windows (`zdm-desktop.exe`), and native signed Android APK (`ZDM-Android-3.0.0.apk`).
           - **Protocols & Importers:** HTTP/HTTPS, FTP/FTPS, SOCKS5/HTTP proxy, HLS (`.m3u8`), MPEG-DASH (`.mpd`), BitTorrent/Magnet (WebSeed / `aria2c`), `Copy as cURL` importer, and batch URL pattern builder.
-          - **Automation & Safety:** `IF → THEN` Automation Rules, Zip-Slip safe extraction, Safety Shield (Defender / ClamAV + optional VirusTotal v3), Adaptive Gaming/Call Mode, Night Scheduler, PIN-protected Mobile PWA Remote, and Python Plugin System.
-          - **Bilingual UI:** Full **English (LTR)** and **Arabic (RTL)** interface across both the desktop app and browser extensions.
+          - **Automation, Safety & Docker:** `IF → THEN` Automation Rules, Zip-Slip safe extraction, Safety Shield (Defender / ClamAV + optional VirusTotal v3), Adaptive Gaming/Call Mode, Night Scheduler, Docker server support, and Python Plugin System.
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "ZOD Download Manager 3.0.0" --notes-file /tmp/release-notes.md --latest
+            gh release edit "$TAG" --title "ZOD Download Manager 3.0.0 — Liquid Glass Edition" --notes-file /tmp/release-notes.md --latest
             gh release upload "$TAG" release-assets/* --clobber
           else
-            gh release create "$TAG" release-assets/* --title "ZOD Download Manager 3.0.0" --notes-file /tmp/release-notes.md --latest
+            gh release create "$TAG" release-assets/* --title "ZOD Download Manager 3.0.0 — Liquid Glass Edition" --notes-file /tmp/release-notes.md --latest
           fi

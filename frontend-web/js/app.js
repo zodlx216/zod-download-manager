@@ -19,6 +19,7 @@ let activeWatchedApp = "";
 let engineName = "rust+python";
 let caps = { ytdlp: false, ffmpeg: false, aria2c: false };
 let lang = localStorage.zdmLang || "en";
+let theme = localStorage.zdmTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
 let filter = "All";
 let selected = new Set();
 let knownCompleted = new Set();
@@ -26,6 +27,35 @@ let initialLoaded = false;
 let stopped = false;
 let toastTimer = null;
 let refreshTargetId = null;
+
+function applyTheme(nextTheme) {
+  theme = nextTheme === "light" ? "light" : "dark";
+  localStorage.zdmTheme = theme;
+  document.documentElement.setAttribute("data-theme", theme);
+  const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
+  const sideBtn = $("#themeBtn");
+  const topBtn = $("#topThemeBtn");
+  if (sideBtn) sideBtn.textContent = theme === "dark" ? dict.themeToLight : dict.themeToDark;
+  if (topBtn) topBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+}
+
+function dismissSplash() {
+  const sp = $("#splashScreen");
+  if (sp) sp.classList.add("hide");
+}
+const splashEl = $("#splashScreen");
+if (splashEl) {
+  splashEl.onclick = dismissSplash;
+  setTimeout(dismissSplash, 1100);
+}
+
+function syncAppTabs() {
+  document.querySelectorAll("#appTabs .tab-btn").forEach((btn) => {
+    const active = btn.dataset.tab === filter;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+}
 
 function notify(msg, isError = false) {
   const box = $("#toast");
@@ -69,6 +99,8 @@ function applyLanguage(newLang) {
   document.documentElement.lang = lang;
   document.documentElement.dir = dict.dir;
   $("#langBtn").textContent = dict.langToggle;
+  const topLangBtn = $("#topLangBtn");
+  if (topLangBtn) topLangBtn.textContent = lang === "en" ? "AR" : "EN";
   $("#search").placeholder = dict.search;
   emptyNode.textContent = dict.empty;
   document.querySelectorAll("[data-i18n]").forEach((node) => {
@@ -78,6 +110,7 @@ function applyLanguage(newLang) {
   for (const [f, rec] of filterButtons) {
     rec.label.textContent = dict.filters[f] || f;
   }
+  applyTheme(theme);
 }
 
 const act = (path, body) =>
@@ -94,11 +127,26 @@ for (const f of FILTERS) {
   b.onclick = () => {
     filter = f;
     selected.clear();
+    syncAppTabs();
     render();
   };
   $("#filters").append(b);
   filterButtons.set(f, { btn: b, label, count });
 }
+
+document.querySelectorAll("#appTabs .tab-btn").forEach((btn) => {
+  btn.onclick = () => {
+    filter = btn.dataset.tab || "All";
+    selected.clear();
+    syncAppTabs();
+    render();
+  };
+});
+
+const toggleTheme = () => applyTheme(theme === "dark" ? "light" : "dark");
+if ($("#themeBtn")) $("#themeBtn").onclick = toggleTheme;
+if ($("#topThemeBtn")) $("#topThemeBtn").onclick = toggleTheme;
+if ($("#topLangBtn")) $("#topLangBtn").onclick = () => $("#langBtn").click();
 
 const itemNodes = new Map();
 const emptyNode = el("div", "empty", "");

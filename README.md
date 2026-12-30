@@ -9,6 +9,7 @@
 <p align="center">
   <a href="https://github.com/zodlx216/zod-download-manager/releases/latest"><img src="https://img.shields.io/badge/Download%20for-Windows-803cff?style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0yIDMuNWw4LjUtMS4ydjguMkgyek0xMS41IDIuMkwyMiAuOHY5LjdIMTEuNXpNMiAxMS41aDguNXY4LjJMMiAxOC41ek0xMS41IDExLjVIMjJ2OS43bC0xMC41LTEuNHoiLz48L3N2Zz4%3D" alt="Download for Windows" height="34"></a>
   <a href="https://github.com/zodlx216/zod-download-manager/releases/latest"><img src="https://img.shields.io/badge/Download%20for-Linux-803cff?style=flat-square&logo=linux&logoColor=white" alt="Download for Linux" height="34"></a>
+  <a href="https://github.com/zodlx216/zod-download-manager/releases/latest/download/ZDM-Android-3.0.0.apk"><img src="https://img.shields.io/badge/Download%20for-Android-803cff?style=flat-square&logo=android&logoColor=white" alt="Download for Android" height="34"></a>
   <a href="#on-macos"><img src="https://img.shields.io/badge/Build%20for-macOS-803cff?style=flat-square&logo=apple&logoColor=white" alt="Build for macOS" height="34"></a>
 </p>
 
@@ -20,8 +21,8 @@
 </p>
 
 <p align="center">
-  Windows (x64) · Linux (Ubuntu, Debian, Mint, Pop!_OS, Fedora, RHEL, openSUSE, Arch &amp; more; x86_64) · macOS (from source)<br>
-  English (LTR) &amp; Arabic (RTL) · Rust + Python + JS + Kotlin + C/C++ · no ads, no trial, no sign-up, no telemetry
+  Windows (x64) · Linux (Ubuntu, Debian, Mint, Pop!_OS, Fedora, RHEL, openSUSE, Arch &amp; more; x86_64) · Android (APK, 7.0–15) · macOS (from source)<br>
+  Liquid Glass UI (Light &amp; Dark Mode) · English (LTR) &amp; Arabic (RTL) · Rust + Python + JS + Kotlin + Java + C/C++ · no ads, no trial, no sign-up
 </p>
 
 <p align="center">
@@ -32,21 +33,21 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/zodlx216/zod-download-manager" alt="MIT license"></a>
 </p>
 
-| 🚀 [Download](#download) | ⚡ [Why switch from IDM](#why-switch-from-idm) | 🧩 [Browser extensions](#browser-extensions) | ✨ [Features](#features) | 🛠️ [Build from source](#build-from-source) |
+| 🚀 [Download](#download) | ⚡ [Why switch from IDM](#why-switch-from-idm) | 📱 [Android](#on-android) | 🧩 [Browser extensions](#browser-extensions) | 🛠️ [Build from source](#build-from-source) |
 | --- | --- | --- | --- | --- |
 
 ---
 
 ## Why switch from IDM?
 
-**Modern multi-segment speed, built-in automation and safety checks, cross-platform support — and it costs nothing.**
+**Modern multi-segment speed, Liquid Glass Light & Dark UI, built-in automation and safety checks, cross-platform + Android support — and it costs nothing.**
 
 | | ZOD Download Manager 3.0 | IDM |
 | --- | --- | --- |
 | **Price** | **Free, forever** | Paid, after a 30-day trial |
 | **Ads, nag screens, sign-up** | **None** | Registration required |
 | **Open source** | **Yes (MIT)** | No |
-| **Platforms** | **Windows, Linux (`.deb`, `.rpm`, `.tar.gz`), macOS** | Windows only |
+| **Platforms** | **Windows, Linux (`.deb`, `.rpm`, `.tar.gz`), Android (`.apk`), macOS** | Windows only |
 | **Acceleration engine** | **Up to 32 connections + dynamic work-stealing + Rust native core** | Multi-segment HTTP (Windows-only engine) |
 | **Multi-mirror failover** | **Built-in** (parallel mirrors & `.metalink` / `.meta4`) | Not built in |
 | **Gaming & call bandwidth mode** | **Built-in adaptive throttling** (auto-detects Zoom, Discord, Teams, OBS, Steam…) | Manual speed limit only |
@@ -55,8 +56,8 @@
 | **Browser DevTools import** | **One-click `Copy as cURL` importer** (Bash & Windows CMD) | Manual site-login / header setup |
 | **Safety & integrity** | **MD5 / SHA-1 / SHA-256 / SHA-512 auto-check + Safety Shield** (Defender / ClamAV + optional VirusTotal v3) | External antivirus executable hook only |
 | **Automation rules** | **`IF → THEN` rules engine** (auto-move, Zip-Slip safe extract, priority, defer, webhook) | Basic category folder rules |
-| **Mobile control** | **Built-in PIN-protected Mobile PWA** over local Wi-Fi | Not available |
-| **Languages & UI** | **English (`LTR`) & Arabic (`RTL`)** dark modern UI with live speed graph | Legacy Windows UI |
+| **Mobile & Remote** | **Native Android APK + Built-in PIN-protected Mobile PWA** over local Wi-Fi | Not available |
+| **Languages & UI** | **Liquid Glass UI (Light & Dark Mode), animated splash screen, floating tabs, English (`LTR`) & Arabic (`RTL`)** | Legacy Windows UI |
 | **Plugins** | **Open Python plugin system** (`plugins/*.py`) | Closed |
 
 Beyond splitting downloads across up to 32 concurrent byte-range connections, ZDM uses **dynamic work-stealing** so fast threads split remaining chunks from slower ones, **instant multi-mirror failover** when a server stalls or returns `503`, **SQLite WAL** crash-safe checkpoints, and a **native Rust core (`zdm-core`)** for high-speed streaming hashing and atomic file publishing.
@@ -68,6 +69,7 @@ Beyond splitting downloads across up to 32 concurrent byte-range connections, ZD
 <p align="center">
   <a href="https://github.com/zodlx216/zod-download-manager/releases/latest"><img src="https://img.shields.io/badge/Download%20for-Windows-803cff?style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0yIDMuNWw4LjUtMS4ydjguMkgyek0xMS41IDIuMkwyMiAuOHY5LjdIMTEuNXpNMiAxMS41aDguNXY4LjJMMiAxOC41ek0xMS41IDExLjVIMjJ2OS43bC0xMC41LTEuNHoiLz48L3N2Zz4%3D" alt="Download for Windows" height="34"></a>
   <a href="https://github.com/zodlx216/zod-download-manager/releases/latest"><img src="https://img.shields.io/badge/Download%20for-Linux-803cff?style=flat-square&logo=linux&logoColor=white" alt="Download for Linux" height="34"></a>
+  <a href="https://github.com/zodlx216/zod-download-manager/releases/latest/download/ZDM-Android-3.0.0.apk"><img src="https://img.shields.io/badge/Download%20for-Android-803cff?style=flat-square&logo=android&logoColor=white" alt="Download for Android" height="34"></a>
   <a href="#on-macos"><img src="https://img.shields.io/badge/Build%20for-macOS-803cff?style=flat-square&logo=apple&logoColor=white" alt="Build for macOS" height="34"></a>
 </p>
 
@@ -77,18 +79,27 @@ On the [latest release page](https://github.com/zodlx216/zod-download-manager/re
 
 | File | Choose it when |
 | --- | --- |
-| **[`ZDM-Setup-3.0.0.exe`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/ZDM-Setup-3.0.0.exe)** | **Recommended for Windows (zero prerequisites).** Bundles a standalone **Python 3.12.8 Embeddable** runtime (no Python install needed), native **Win32 + WebView2** desktop window (`zdm-desktop.exe` + `WebView2Loader.dll`), Rust `zdm-core.exe`, `ZDM.exe`, plugins, and Chrome/Firefox extensions, asks for English or Arabic, and registers Native Messaging for Chrome, Edge, and Firefox automatically. |
+| **[`ZDM-Setup-3.0.0.exe`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/ZDM-Setup-3.0.0.exe)** | **Recommended for Windows (zero prerequisites).** Bundles a standalone **Python 3.12.8 Embeddable** runtime (no Python install needed), native **Win32 + WebView2** desktop window (`zdm-desktop.exe` + `WebView2Loader.dll`), Liquid Glass Light/Dark UI, Rust `zdm-core.exe`, `ZDM.exe`, plugins, and Chrome/Firefox extensions, and registers Native Messaging for Chrome, Edge, and Firefox automatically. |
+| **[`ZDM-Android-3.0.0.apk`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/ZDM-Android-3.0.0.apk)** | Native **Android 7.0–15** app with Liquid Glass UI, animated logo splash screen, 5 bottom tabs, Light & Dark mode, multi-segment HTTP/HTTPS downloader, Share-sheet support, and Desktop PC Wi-Fi Remote sync. |
 | [`zdm-chrome-extension-3.0.0.zip`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/zdm-chrome-extension-3.0.0.zip) | You want to load the browser extension in Google Chrome, Edge, Brave, Opera, or Vivaldi. |
 | [`zdm-firefox-extension-3.0.0.xpi`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/zdm-firefox-extension-3.0.0.xpi) | You want to load the browser extension in Mozilla Firefox. |
-| [`zod-download-manager-v3.zip`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/zod-download-manager-v3.zip) | You want the complete source code (Rust, Python, JS, Kotlin, C/C++, installers, and tests). |
+| [`zod-download-manager-v3.zip`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/zod-download-manager-v3.zip) | You want the complete source code (Rust, Python, JS, Kotlin, Java/Android, C/C++, installers, and tests). |
 | [`SHA256SUMS.txt`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/SHA256SUMS.txt) | You want to verify SHA-256 checksums for any downloaded package. |
 
 > [!NOTE]
 > Windows may display *"Windows protected your PC"* (SmartScreen) the first time you run `ZDM-Setup-3.0.0.exe` because this release is not code-signed. Click **More info**, then **Run anyway**.
 
+### On Android
+
+Install **[`ZDM-Android-3.0.0.apk`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/ZDM-Android-3.0.0.apk)** directly on any Android 7.0+ (`minSdk 24`, `targetSdk 35`) phone or tablet:
+
+* **Liquid Glass UI with Animated Splash Screen:** Displays the ZDM logo on launch before revealing a frosted glass interface with **Light Mode & Dark Mode** (automatically syncing Android's system status bar & navigation bar) and **Arabic (RTL) / English (LTR)** switching.
+* **5 Floating Bottom Tabs:** `Downloads`, `Add` (single links, batch `[01-10]` patterns, and `Copy as cURL` URL extraction), `Active` (with live SVG speed graph), `PC Sync` (control Desktop ZDM over Wi-Fi), and `Settings`.
+* **Native Multi-Segment Engine & Share Sheet:** Downloads files directly on your phone with up to 16 connections, Pause/Resume, SHA-256 calculation, completion notifications, and Android **Share → ZOD Download Manager** support.
+
 ### On Linux
 
-ZDM ships native `x86_64` packages tested on Ubuntu 24.04 featuring a **native standalone GTK 3 + WebKit2GTK desktop window** (`zdm-desktop`, with automatic browser fallback on minimal systems), desktop menu entries, icons, an optional `systemd --user` background service, and automatic Native Messaging registration for Chrome, Chromium, Edge, Brave, and Firefox.
+ZDM ships native `x86_64` packages tested on Ubuntu 24.04 featuring a **native standalone GTK 3 + WebKit2GTK desktop window** (`zdm-desktop`, with automatic browser fallback on minimal systems), Liquid Glass Light & Dark UI, desktop menu entries, icons, an optional `systemd --user` background service, and automatic Native Messaging registration for Chrome, Chromium, Edge, Brave, and Firefox.
 
 | File | For |
 | --- | --- |
