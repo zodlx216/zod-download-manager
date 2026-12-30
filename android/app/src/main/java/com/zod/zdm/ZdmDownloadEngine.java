@@ -3,9 +3,13 @@ package com.zod.zdm;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.provider.MediaStore;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -15,6 +19,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -34,8 +39,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * ZOD Download Manager Android Engine — real multi-segment HTTP/HTTPS downloader
- * with pause/resume, live speed tracking, SHA-256 verification, and persistent history.
+ * ZOD Download Manager Android Engine — multi-segment HTTP/HTTPS downloader
+ * with per-ID temp files (race-free), synchronized publishing, MediaStore public
+ * Downloads export on Android 10+, SHA-256 verification, and persistent history.
  */
 public class ZdmDownloadEngine {
     private static final String CHANNEL_ID = "zdm_downloads";
@@ -52,6 +58,7 @@ public class ZdmDownloadEngine {
         public volatile long speed;
         public volatile String error = "";
         public volatile String sha256 = "";
+        public volatile String publicLocation = "";
         public final long createdAt;
         public final AtomicBoolean cancelFlag = new AtomicBoolean(false);
 
@@ -79,6 +86,7 @@ public class ZdmDownloadEngine {
                 o.put("speed", speed);
                 o.put("error", error);
                 o.put("sha256", sha256);
+                o.put("publicLocation", publicLocation);
                 o.put("createdAt", createdAt);
             } catch (Exception ignored) {}
             return o;
@@ -88,6 +96,7 @@ public class ZdmDownloadEngine {
     private final Context ctx;
     private final File downloadDir;
     private final File stateFile;
+    private final Object publishLock = new Object();
     private final AtomicInteger nextId = new AtomicInteger(1);
     private final Map<Integer, DownloadItem> items = new ConcurrentHashMap<>();
     private final ExecutorService executor = Executors.newCachedThreadPool();
@@ -129,7 +138,7 @@ public class ZdmDownloadEngine {
     }
 
     public String getDownloadFolder() {
-        return downloadDir.getAbsolutePath();
+        return Build.VERSION.SDK_INT >= 29 ? "Downloads/ZDM" : downloadDir.getAbsolutePath();
     }
 
     private static String sanitizeName(String rawUrl, String customName) {
@@ -147,6 +156,10 @@ public class ZdmDownloadEngine {
             candidate = "download_" + System.currentTimeMillis() + ".bin";
         }
         return candidate;
+    }
+
+    private File tempPartFile(DownloadItem item) {
+        return new File(item.folder, ".zdm_" + item.id + "_" + item.name + ".part");
     }
 
     public synchronized int addDownload(String rawUrl, String customName, int connections) {
@@ -190,9 +203,9 @@ public class ZdmDownloadEngine {
         DownloadItem item = items.remove(id);
         if (item != null) {
             item.cancelFlag.set(true);
+            tempPartFile(item).delete();
             if (deleteFile) {
                 new File(item.folder, item.name).delete();
-                new File(item.folder, item.name + ".part").delete();
             }
             saveHistory();
         }
@@ -227,7 +240,7 @@ public class ZdmDownloadEngine {
             root.put("items", arr);
             root.put("totalSpeed", totalSpeed);
             root.put("activeCount", active);
-            root.put("folder", downloadDir.getAbsolutePath());
+            root.put("folder", getDownloadFolder());
         } catch (Exception ignored) {}
         return root.toString();
     }
@@ -240,11 +253,9 @@ public class ZdmDownloadEngine {
         item.status = "downloading";
         item.error = "";
         item.speed = 0;
-        File partFile = new File(item.folder, item.name + ".part");
-        File finalFile = new File(item.folder, item.name);
+        File partFile = tempPartFile(item);
 
         try {
-            // Probe content length and Range support via HEAD
             long totalLen = -1;
             boolean acceptRanges = false;
             HttpURLConnection head = (HttpURLConnection) new URL(item.url).openConnection();
@@ -276,25 +287,31 @@ public class ZdmDownloadEngine {
                 return;
             }
 
-            // Publish cleanly without clobbering existing files
-            File target = finalFile;
-            int suffix = 1;
-            while (target.exists()) {
-                int dot = item.name.lastIndexOf('.');
-                String candidate = (dot > 0)
-                        ? item.name.substring(0, dot) + " (" + suffix + ")" + item.name.substring(dot)
-                        : item.name + " (" + suffix + ")";
-                target = new File(item.folder, candidate);
-                suffix++;
+            File target;
+            synchronized (publishLock) {
+                target = new File(item.folder, item.name);
+                int suffix = 1;
+                while (target.exists()) {
+                    int dot = item.name.lastIndexOf('.');
+                    String candidate = (dot > 0)
+                            ? item.name.substring(0, dot) + " (" + suffix + ")" + item.name.substring(dot)
+                            : item.name + " (" + suffix + ")";
+                    target = new File(item.folder, candidate);
+                    suffix++;
+                }
+                if (!partFile.renameTo(target)) {
+                    throw new RuntimeException("Could not finalize file");
+                }
             }
-            if (!partFile.renameTo(target)) {
-                throw new RuntimeException("Could not finalize file");
-            }
+
             item.name = target.getName();
             item.size = target.length();
             item.done.set(item.size);
             item.speed = 0;
             item.sha256 = computeSha256(target);
+            if (exportToPublicDownloads(target)) {
+                item.publicLocation = "Downloads/ZDM/" + item.name;
+            }
             item.status = "completed";
             saveHistory();
             notifyComplete(item);
@@ -307,6 +324,33 @@ public class ZdmDownloadEngine {
             }
             item.speed = 0;
             saveHistory();
+        }
+    }
+
+    private boolean exportToPublicDownloads(File sourceFile) {
+        if (Build.VERSION.SDK_INT < 29) return false;
+        try {
+            ContentResolver resolver = ctx.getContentResolver();
+            if (resolver == null) return false;
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.MediaColumns.DISPLAY_NAME, sourceFile.getName());
+            cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ZDM");
+            cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
+            Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+            if (uri == null) return false;
+            try (InputStream in = new FileInputStream(sourceFile);
+                 OutputStream out = resolver.openOutputStream(uri)) {
+                if (out == null) return false;
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            }
+            cv.clear();
+            cv.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            resolver.update(uri, cv, null, null);
+            return true;
+        } catch (Exception ignored) {
+            return false;
         }
     }
 
@@ -472,6 +516,7 @@ public class ZdmDownloadEngine {
                 it.size = o.optLong("size", 0);
                 it.done.set(o.optLong("done", 0));
                 it.sha256 = o.optString("sha256", "");
+                it.publicLocation = o.optString("publicLocation", "");
                 it.error = o.optString("error", "");
                 items.put(id, it);
             }

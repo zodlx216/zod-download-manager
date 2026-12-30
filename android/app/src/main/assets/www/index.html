@@ -524,11 +524,20 @@
       return out;
     }
 
+    let currentPage = "downloads";
     function switchTab(page) {
+      currentPage = page;
       document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === `tab-${page}`));
       document.querySelectorAll(".dock-tab").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
       if (page === "remote") pollPc();
     }
+    window.__zdmHandleBack = () => {
+      if (currentPage !== "downloads") {
+        switchTab("downloads");
+        return true;
+      }
+      return false;
+    };
     document.querySelectorAll(".dock-tab").forEach((b) => b.onclick = () => switchTab(b.dataset.page));
 
     document.querySelectorAll("#filterChips .chip").forEach((c) => {
@@ -623,6 +632,11 @@
           sh.textContent = `SHA-256: ${it.sha256.slice(0, 18)}…`;
           card.append(sh);
         }
+        if (it.publicLocation) {
+          const pub = document.createElement("div"); pub.className = "dim";
+          pub.textContent = `📁 ${it.publicLocation}`;
+          card.append(pub);
+        }
 
         const btns = document.createElement("div"); btns.className = "btn-row";
         if (it.status === "downloading" || it.status === "queued") {
@@ -700,11 +714,27 @@
         const items = (d?.items || []).slice().reverse().slice(0, 12);
         box.replaceChildren();
         for (const it of items) {
-          const pct = it.Status === "completed" ? 100 : (it.Size > 0 ? Math.min(100, (it.Done / it.Size) * 100) : 0);
+          const st = String(it.Status || "").toLowerCase();
+          const pct = st === "completed" ? 100 : (it.Size > 0 ? Math.min(100, (it.Done / it.Size) * 100) : 0);
           const card = document.createElement("div"); card.className = "dl-item";
           card.innerHTML = `<div class="row"><span class="dl-name"></span><span class="badge"></span></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="dim">${pct.toFixed(0)}%</div>`;
           card.querySelector(".dl-name").textContent = it.Name || it.URL;
-          card.querySelector(".badge").textContent = it.Status;
+          const badge = card.querySelector(".badge");
+          badge.className = `badge ${st}`;
+          badge.textContent = it.Status || "";
+          if (typeof it.ID !== "undefined" && (st === "downloading" || st === "queued" || st === "paused" || st === "failed")) {
+            const btns = document.createElement("div"); btns.className = "btn-row";
+            if (st === "downloading" || st === "queued") {
+              const p = document.createElement("button"); p.className = "btn btn-sm"; p.textContent = "⏸";
+              p.onclick = async () => { try { await callPc("pause", { ids: [it.ID] }); pollPc(); } catch (e) { toast(e.message); } };
+              btns.append(p);
+            } else {
+              const r = document.createElement("button"); r.className = "btn btn-sm"; r.textContent = "▶";
+              r.onclick = async () => { try { await callPc("resume", { ids: [it.ID] }); pollPc(); } catch (e) { toast(e.message); } };
+              btns.append(r);
+            }
+            card.append(btns);
+          }
           box.append(card);
         }
       } catch (e) {

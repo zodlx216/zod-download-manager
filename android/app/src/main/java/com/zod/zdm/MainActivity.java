@@ -6,20 +6,26 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -27,6 +33,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
+    private FrameLayout rootContainer;
     private WebView webView;
     private ZdmDownloadEngine engine;
     private String pendingSharedUrl = "";
@@ -37,6 +44,28 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         engine = new ZdmDownloadEngine(this);
         captureShareIntent(getIntent());
+
+        rootContainer = new FrameLayout(this);
+        rootContainer.setBackgroundColor(Color.parseColor("#0B0618"));
+
+        // Handle Android 15 (API 35) edge-to-edge WindowInsets cleanly so status bar & nav bar never overlap UI
+        rootContainer.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else {
+                @SuppressWarnings("deprecation")
+                int l = insets.getSystemWindowInsetLeft();
+                @SuppressWarnings("deprecation")
+                int t = insets.getSystemWindowInsetTop();
+                @SuppressWarnings("deprecation")
+                int r = insets.getSystemWindowInsetRight();
+                @SuppressWarnings("deprecation")
+                int b = insets.getSystemWindowInsetBottom();
+                v.setPadding(l, t, r, b);
+            }
+            return insets;
+        });
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#0B0618"));
@@ -61,9 +90,21 @@ public class MainActivity extends Activity {
         });
         webView.addJavascriptInterface(new ZdmBridge(), "ZdmAndroid");
 
-        setContentView(webView);
+        rootContainer.addView(webView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(rootContainer);
+
         applySystemBars(true);
+        requestNotificationPermissionIfNeeded();
         webView.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
+            }
+        }
     }
 
     @Override
@@ -97,7 +138,14 @@ public class MainActivity extends Activity {
             int barColor = Color.parseColor(dark ? "#0B0618" : "#EEF2FC");
             w.setStatusBarColor(barColor);
             w.setNavigationBarColor(barColor);
-            if (Build.VERSION.SDK_INT >= 26) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController ctrl = w.getInsetsController();
+                if (ctrl != null) {
+                    int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(dark ? 0 : mask, mask);
+                }
+            } else if (Build.VERSION.SDK_INT >= 26) {
                 int flags = w.getDecorView().getSystemUiVisibility();
                 if (dark) {
                     flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
@@ -108,19 +156,26 @@ public class MainActivity extends Activity {
                 }
                 w.getDecorView().setSystemUiVisibility(flags);
             }
-            if (webView != null) {
-                webView.setBackgroundColor(barColor);
-            }
+            if (rootContainer != null) rootContainer.setBackgroundColor(barColor);
+            if (webView != null) webView.setBackgroundColor(barColor);
         });
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
+        if (webView != null) {
+            webView.evaluateJavascript("(function(){ return window.__zdmHandleBack ? window.__zdmHandleBack() : false; })()", val -> {
+                if ("true".equals(val)) return;
+                if (webView.canGoBack()) {
+                    webView.goBack();
+                } else {
+                    finish();
+                }
+            });
+            return;
         }
+        super.onBackPressed();
     }
 
     public class ZdmBridge {
@@ -195,12 +250,14 @@ public class MainActivity extends Activity {
                     os.write(bytes);
                 }
                 int code = conn.getResponseCode();
-                BufferedReader br = new BufferedReader(new InputStreamReader(
-                        code >= 400 ? conn.getErrorStream() : conn.getInputStream(), StandardCharsets.UTF_8));
+                InputStream stream = (code >= 400) ? conn.getErrorStream() : conn.getInputStream();
                 StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = br.readLine()) != null) sb.append(line);
-                br.close();
+                if (stream != null) {
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = br.readLine()) != null) sb.append(line);
+                    }
+                }
                 JSONObject res = new JSONObject();
                 res.put("ok", code >= 200 && code < 300);
                 res.put("status", code);
