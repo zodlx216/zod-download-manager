@@ -33,11 +33,17 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Arabic"
 
-Function .onInit
-  !insertmacro MUI_LANGDLL_DISPLAY
+!macro StopZdmProcesses
   nsExec::ExecToLog 'taskkill /IM ZDM.exe /F'
   nsExec::ExecToLog 'taskkill /IM zdm-desktop.exe /F'
   nsExec::ExecToLog 'taskkill /IM zdm-core.exe /F'
+  nsExec::ExecToLog `powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "Get-CimInstance Win32_Process | Where-Object { ($$_.ExecutablePath -and $$_.ExecutablePath.StartsWith('$INSTDIR', [System.StringComparison]::OrdinalIgnoreCase)) -or ($$_.CommandLine -like '*backend-python*server.py*') } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"`
+  Sleep 750
+!macroend
+
+Function .onInit
+  !insertmacro MUI_LANGDLL_DISPLAY
+  !insertmacro StopZdmProcesses
 FunctionEnd
 
 Section "ZOD Download Manager (Core)" SecMain
@@ -97,9 +103,7 @@ Section "ZOD Download Manager (Core)" SecMain
 SectionEnd
 
 Section "Uninstall"
-  nsExec::ExecToLog 'taskkill /IM ZDM.exe /F'
-  nsExec::ExecToLog 'taskkill /IM zdm-desktop.exe /F'
-  nsExec::ExecToLog 'taskkill /IM zdm-core.exe /F'
+  !insertmacro StopZdmProcesses
 
   Delete "$DESKTOP\${APP_NAME}.lnk"
   RMDir /r "$SMPROGRAMS\${APP_NAME}"

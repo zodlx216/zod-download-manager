@@ -150,10 +150,10 @@ jobs:
               }
               if (-not $dlDone) { $failures += "Real file download did not complete in Windows ZDM" }
 
-              Write-Host "=== [6/7] Testing Native Messaging Host (zdm_native_host.bat) ==="
+              Write-Host "=== [6/7] Testing Native Messaging Host (zdm_native_host.bat -> action:state) ==="
               $nmTest = & "$instDir\python-embed\python.exe" -c @"
           import json, struct, subprocess, sys
-          msg = json.dumps({"action": "ping"}).encode("utf-8")
+          msg = json.dumps({"action": "state", "body": {}}).encode("utf-8")
           p = subprocess.Popen([r"$instDir\native-messaging\zdm_native_host.bat"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
           out, err = p.communicate(struct.pack("<I", len(msg)) + msg, timeout=10)
           if len(out) < 4:
@@ -161,16 +161,25 @@ jobs:
               sys.exit(1)
           ln = struct.unpack("<I", out[:4])[0]
           resp = json.loads(out[4:4+ln].decode("utf-8"))
-          print("NM_OK:", resp)
+          print("NM_OK:", resp.get("ok"), "items:", len((resp.get("data") or {}).get("items", [])))
           assert resp.get("ok") is True, resp
           "@
               Write-Host "  $nmTest"
               if ($LASTEXITCODE -ne 0) { $failures += "Native Messaging host test failed" }
             }
 
-            Write-Host "=== [7/7] Testing Uninstall.exe /S WHILE ZDM is still running ==="
+            Write-Host "=== [7/8] Testing in-place Upgrade/Reinstall WHILE ZDM is still running ==="
+            $p2 = Start-Process -FilePath $installer -ArgumentList "/S" -Wait -PassThru
+            Write-Host "  Reinstall exit code: $($p2.ExitCode)"
+            if ($p2.ExitCode -ne 0) { $failures += "Reinstall while running exited with $($p2.ExitCode)" }
+
+            # Restart ZDM so Uninstall also tests killing a live running process
+            Start-Process -FilePath "$instDir\ZDM.exe" -ArgumentList "--no-window"
+            Start-Sleep -Seconds 2
+
+            Write-Host "=== [8/8] Testing Uninstall.exe /S WHILE ZDM is still running ==="
             $up = Start-Process -FilePath "$instDir\Uninstall.exe" -ArgumentList "/S" -Wait -PassThru
-            Start-Sleep -Seconds 3
+            Start-Sleep -Seconds 4
             Write-Host "  Uninstaller exit code: $($up.ExitCode)"
             if (Test-Path $instDir) {
               $leftovers = Get-ChildItem -Recurse $instDir | Select-Object -ExpandProperty FullName
@@ -192,4 +201,4 @@ jobs:
             $failures | ForEach-Object { Write-Host "  - $_" }
             exit 1
           }
-          Write-Host "=== ALL 7 REAL WINDOWS E2E CHECKS PASSED ==="
+          Write-Host "=== ALL 8 REAL WINDOWS E2E CHECKS PASSED ==="
