@@ -1,0 +1,195 @@
+name: Verify Windows EXE Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to verify"
+        required: false
+        default: "v3.0.0"
+
+jobs:
+  verify-windows-exe:
+    name: Real Windows E2E Install & Runtime Test
+    runs-on: windows-latest
+    steps:
+      - name: Download published ZDM-Setup-3.0.0.exe and verify SHA-256
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || 'v3.0.0' }}
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:TEMP\zdm-e2e" | Out-Null
+          gh release download $env:TAG --repo "${{ github.repository }}" -p "ZDM-Setup-3.0.0.exe" -p "SHA256SUMS.txt" -D "$env:TEMP\zdm-e2e" --clobber
+          $expected = (Get-Content "$env:TEMP\zdm-e2e\SHA256SUMS.txt" | Select-String "ZDM-Setup-3.0.0.exe").ToString().Split()[0].ToLower()
+          $actual = (Get-FileHash "$env:TEMP\zdm-e2e\ZDM-Setup-3.0.0.exe" -Algorithm SHA256).Hash.ToLower()
+          Write-Host "Expected SHA256: $expected"
+          Write-Host "Actual   SHA256: $actual"
+          if ($expected -ne $actual) { throw "SHA256 mismatch!" }
+          Write-Host "[OK] Downloaded and verified ZDM-Setup-3.0.0.exe"
+
+      - name: Run ZDM-Setup-3.0.0.exe /S and verify installation, registry, launch, download & uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = "$env:TEMP\zdm-e2e\ZDM-Setup-3.0.0.exe"
+          $instDir = Join-Path $env:LOCALAPPDATA "ZOD Download Manager"
+          $dataDir = Join-Path $env:APPDATA "ZDM"
+          $failures = @()
+
+          Write-Host "=== [1/7] Running NSIS installer silently (/S) ==="
+          $p = Start-Process -FilePath $installer -ArgumentList "/S" -Wait -PassThru
+          Write-Host "Installer exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { $failures += "Installer exited with code $($p.ExitCode)" }
+
+          Write-Host "=== [2/7] Checking installed files & shortcuts ==="
+          $requiredFiles = @(
+            "$instDir\ZDM.exe",
+            "$instDir\Uninstall.exe",
+            "$instDir\README.md",
+            "$instDir\bin\zdm-core.exe",
+            "$instDir\bin\zdm-desktop.exe",
+            "$instDir\bin\WebView2Loader.dll",
+            "$instDir\python-embed\python.exe",
+            "$instDir\python-embed\pythonw.exe",
+            "$instDir\backend-python\server.py",
+            "$instDir\frontend-web\index.html",
+            "$instDir\native-messaging\com.zod.zdm.json",
+            "$instDir\native-messaging\com.zod.zdm.firefox.json",
+            "$instDir\native-messaging\zdm_native_host.bat",
+            "$instDir\native-messaging\zdm_native_host.py",
+            "$instDir\assets\zdm.ico",
+            "$env:USERPROFILE\Desktop\ZOD Download Manager.lnk",
+            "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ZOD Download Manager\ZOD Download Manager.lnk",
+            "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ZOD Download Manager\Uninstall ZOD Download Manager.lnk"
+          )
+          foreach ($f in $requiredFiles) {
+            if (Test-Path $f) {
+              Write-Host "  [OK] $f"
+            } else {
+              Write-Host "  [MISSING] $f"
+              $failures += "Missing file/shortcut: $f"
+            }
+          }
+
+          Write-Host "=== [3/7] Checking Windows Registry (Uninstall & Native Messaging) ==="
+          $uninstKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZODDownloadManager"
+          if (Test-Path $uninstKey) {
+            $u = Get-ItemProperty $uninstKey
+            Write-Host "  [OK] Uninstall entry: $($u.DisplayName) $($u.DisplayVersion) -> $($u.UninstallString)"
+          } else {
+            $failures += "Missing Uninstall registry key"
+          }
+          foreach ($rk in @(
+            "HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.zod.zdm",
+            "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.zod.zdm",
+            "HKCU:\Software\Mozilla\NativeMessagingHosts\com.zod.zdm"
+          )) {
+            if (Test-Path $rk) {
+              $val = (Get-ItemProperty $rk).'(default)'
+              $exists = Test-Path $val
+              Write-Host "  [OK] $rk -> $val (exists=$exists)"
+              if (-not $exists) { $failures += "Registry target missing: $val" }
+            } else {
+              $failures += "Missing Registry key: $rk"
+            }
+          }
+
+          Write-Host "=== [4/7] Testing Rust zdm-core.exe & Win32 zdm-desktop.exe (isolated PATH) ==="
+          $origPath = $env:PATH
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          try {
+            $testFile = "$env:TEMP\zdm-hash-test.txt"
+            [System.IO.File]::WriteAllText($testFile, "hello zdm windows")
+            $coreOut = & "$instDir\bin\zdm-core.exe" hash --algo sha256 $testFile 2>&1
+            Write-Host "  zdm-core.exe output: $coreOut"
+            $expectedHash = (Get-FileHash $testFile -Algorithm SHA256).Hash.ToLower()
+            if ($coreOut -notmatch $expectedHash) { $failures += "zdm-core.exe SHA-256 mismatch" }
+
+            $dp = Start-Process -FilePath "$instDir\bin\zdm-desktop.exe" -Wait -PassThru
+            Write-Host "  zdm-desktop.exe (no-arg sanity exit code): $($dp.ExitCode)"
+            if ($dp.ExitCode -ne 2) { $failures += "zdm-desktop.exe expected exit code 2 on missing URL, got $($dp.ExitCode)" }
+
+            Write-Host "=== [5/7] Launching ZDM.exe --no-window (bundled python-embed, NO system Python in PATH) ==="
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $dataDir
+            Start-Process -FilePath "$instDir\ZDM.exe" -ArgumentList "--no-window"
+            $runningFile = Join-Path $dataDir "running"
+            $ready = $false
+            for ($i = 0; $i -lt 40; $i++) {
+              if ((Test-Path $runningFile) -and (Get-Item $runningFile).Length -gt 0) {
+                $ready = $true
+                break
+              }
+              Start-Sleep -Milliseconds 500
+            }
+            if (-not $ready) {
+              $failures += "ZDM.exe failed to start backend (no %APPDATA%\ZDM\running file)"
+            } else {
+              $parts = (Get-Content $runningFile -Raw).Trim().Split(" ")
+              $hostPort = $parts[0]
+              $token = $parts[1]
+              Write-Host "  [OK] ZDM running on http://$hostPort"
+
+              $html = Invoke-WebRequest -Uri "http://$hostPort/" -UseBasicParsing
+              Write-Host "  [OK] Web UI HTTP $($html.StatusCode), length=$($html.Content.Length)"
+              if ($html.Content -notmatch "ZOD Download Manager") { $failures += "Web UI missing title" }
+
+              $hdr = @{ "X-Token" = $token; "Content-Type" = "application/json" }
+              $addBody = @{ urls = "https://zodlx216.github.io/zod-download-manager/logo.png"; folder = "$env:TEMP\zdm-win-dl" } | ConvertTo-Json
+              Invoke-RestMethod -Method Post -Uri "http://$hostPort/api/add" -Headers $hdr -Body $addBody | Out-Null
+
+              $dlDone = $false
+              for ($i = 0; $i -lt 30; $i++) {
+                Start-Sleep -Milliseconds 500
+                $st = Invoke-RestMethod -Method Post -Uri "http://$hostPort/api/state" -Headers $hdr -Body "{}"
+                if ($st.items.Count -gt 0 -and $st.items[0].Status -eq "completed") {
+                  Write-Host "  [OK] Downloaded $($st.items[0].Name): $($st.items[0].Done)/$($st.items[0].Size) bytes"
+                  $dlDone = $true
+                  break
+                }
+              }
+              if (-not $dlDone) { $failures += "Real file download did not complete in Windows ZDM" }
+
+              Write-Host "=== [6/7] Testing Native Messaging Host (zdm_native_host.bat) ==="
+              $nmTest = & "$instDir\python-embed\python.exe" -c @"
+          import json, struct, subprocess, sys
+          msg = json.dumps({"action": "ping"}).encode("utf-8")
+          p = subprocess.Popen([r"$instDir\native-messaging\zdm_native_host.bat"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+          out, err = p.communicate(struct.pack("<I", len(msg)) + msg, timeout=10)
+          if len(out) < 4:
+              print("NM_FAIL:", out, err)
+              sys.exit(1)
+          ln = struct.unpack("<I", out[:4])[0]
+          resp = json.loads(out[4:4+ln].decode("utf-8"))
+          print("NM_OK:", resp)
+          assert resp.get("ok") is True, resp
+          "@
+              Write-Host "  $nmTest"
+              if ($LASTEXITCODE -ne 0) { $failures += "Native Messaging host test failed" }
+            }
+
+            Write-Host "=== [7/7] Testing Uninstall.exe /S WHILE ZDM is still running ==="
+            $up = Start-Process -FilePath "$instDir\Uninstall.exe" -ArgumentList "/S" -Wait -PassThru
+            Start-Sleep -Seconds 3
+            Write-Host "  Uninstaller exit code: $($up.ExitCode)"
+            if (Test-Path $instDir) {
+              $leftovers = Get-ChildItem -Recurse $instDir | Select-Object -ExpandProperty FullName
+              Write-Host "  [LEFTOVER] Install dir still exists after uninstall! Leftovers:"
+              $leftovers | ForEach-Object { Write-Host "    $_" }
+              $failures += "Uninstall left behind install directory (likely locked by running pythonw.exe)"
+            } else {
+              Write-Host "  [OK] Install directory cleanly removed"
+            }
+            if (Test-Path $uninstKey) { $failures += "Uninstall registry key still exists" }
+            if (Test-Path "$env:USERPROFILE\Desktop\ZOD Download Manager.lnk") { $failures += "Desktop shortcut still exists" }
+          } finally {
+            $env:PATH = $origPath
+            Get-Process pythonw -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          }
+
+          if ($failures.Count -gt 0) {
+            Write-Host "=== FAILURES DETECTED ($($failures.Count)) ==="
+            $failures | ForEach-Object { Write-Host "  - $_" }
+            exit 1
+          }
+          Write-Host "=== ALL 7 REAL WINDOWS E2E CHECKS PASSED ==="
