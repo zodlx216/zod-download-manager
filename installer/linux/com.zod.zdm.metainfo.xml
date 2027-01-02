@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.zod.zdm</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>ZOD Download Manager</name>
+  <summary>High-speed multi-segment, multi-protocol download manager</summary>
+  <description>
+    <p>
+      ZOD Download Manager (ZDM) is a free, open-source, high-speed download manager
+      featuring a native Rust acceleration core, standalone GTK 3 + WebKit2GTK desktop
+      window, Liquid Glass Dark and Light UI, Arabic (RTL) and English (LTR) support,
+      multi-mirror failover, Safety Shield, Automation Rules, and Chrome/Firefox
+      browser integration.
+    </p>
+  </description>
+  <launchable type="desktop-id">zdm.desktop</launchable>
+  <url type="homepage">https://github.com/zodlx216/zod-download-manager</url>
+  <url type="bugtracker">https://github.com/zodlx216/zod-download-manager/issues</url>
+  <developer id="com.zod.software">
+    <name>ZOD Software</name>
+  </developer>
+  <provides>
+    <binary>zdm</binary>
+    <binary>zdm-core</binary>
+    <binary>zdm-desktop</binary>
+  </provides>
+  <releases>
+    <release version="3.0.0" date="2026-12-30">
+      <description>
+        <p>Liquid Glass Light &amp; Dark UI, native standalone desktop window, signed APT repository support, and Android companion app.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1" />
+</component>

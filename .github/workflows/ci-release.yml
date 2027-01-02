@@ -110,13 +110,22 @@ jobs:
         with:
           node-version: "22"
       - name: Install cross-compile & packaging toolchains
-        run: sudo apt-get update && sudo apt-get install -y rpm mingw-w64 nsis libgtk-3-dev libwebkit2gtk-4.1-dev jq
+        run: sudo apt-get update && sudo apt-get install -y rpm mingw-w64 nsis libgtk-3-dev libwebkit2gtk-4.1-dev jq dpkg-dev apt-utils gnupg
       - name: Run full test suite & build all release packages
         run: |
           bash scripts/build.sh
           bash scripts/build-windows-cross.sh
           bash scripts/build-linux-packages.sh
           bash scripts/build-android-apk.sh
+      - name: Build GPG-signed APT repository for GitHub Pages
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: |
+          bash scripts/build-apt-repo.sh dist/linux/zdm_3.0.0_amd64.deb dist/apt-site
+      - name: Upload GitHub Pages artifact for APT repository
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/apt-site
       - name: Assemble release bundle & SHA256SUMS.txt
         run: |
           mkdir -p release-assets
@@ -166,7 +175,7 @@ jobs:
           cat > /tmp/release-notes.md <<'EOF'
           # ZOD Download Manager 3.0.0
 
-          A complete polyglot release (**Rust + Python + JavaScript + Kotlin + Java + C/C++**) featuring a **Liquid Glass UI** with **Light & Dark Mode**, animated logo splash screen, standalone native desktop windows, a native **Android APK**, zero-prerequisite Windows packaging, native Linux packages, and zero-config Chrome & Firefox MV3 extensions.
+          A complete polyglot release (**Rust + Python + JavaScript + Kotlin + Java + C/C++**) featuring a **Liquid Glass UI** with **Light & Dark Mode**, animated logo splash screen, standalone native desktop windows, a native **Android APK**, zero-prerequisite Windows packaging, native Linux packages with a **GPG-signed APT repository**, and zero-config Chrome & Firefox MV3 extensions.
 
           ## Downloads
 
@@ -174,13 +183,20 @@ jobs:
           | :--- | :--- | :--- |
           | **Windows (x64)** | `ZDM-Setup-3.0.0.exe` | **Zero prerequisites** — bundles standalone Python 3.12.8 Embeddable, native Win32 + Dark Titlebar + WebView2 window (`zdm-desktop.exe`), Rust `zdm-core.exe`, plugins, extensions, and automatic Chrome/Edge/Firefox Native Messaging registration. |
           | **Android (7.0 – 15)** | `ZDM-Android-3.0.0.apk` | Native Android app with Liquid Glass UI, animated splash screen, 5 bottom tabs, Light/Dark mode, multi-segment downloader, Share-sheet support, and Desktop PC Wi-Fi sync. |
-          | **Debian / Ubuntu / Mint / Pop!_OS** | `zdm_3.0.0_amd64.deb` | `sudo apt install ./zdm_3.0.0_amd64.deb` — includes native GTK 3 + WebKit2GTK window (`zdm-desktop`), Rust core, desktop menu entry, systemd user service, and browser Native Messaging. |
+          | **Zorin OS / Ubuntu / Debian / Mint / Pop!_OS** | `zdm_3.0.0_amd64.deb` | `sudo apt install ./zdm_3.0.0_amd64.deb` — includes native GTK 3 + WebKit2GTK window (`zdm-desktop`), Rust core, **signed APT repository + GPG keyring** (for automatic `apt upgrade` updates), AppStream MetaInfo, systemd user service, and browser Native Messaging. |
           | **Fedora / RHEL / openSUSE** | `zdm-3.0.0-1.x86_64.rpm` | `sudo dnf install ./zdm-3.0.0-1.x86_64.rpm` — includes `zdm-desktop`, Rust core, systemd user service, and browser Native Messaging. |
           | **Any Linux (Portable / Rootless)** | `zdm-3.0.0-linux-x86_64.tar.gz` | Extract and run `./zdm start` or `./install-user.sh` for user-level installation. |
           | **Chrome / Edge / Brave / Vivaldi** | `zdm-chrome-extension-3.0.0.zip` | Manifest V3 extension with fixed ID (`eklonbebhejplcekplamhlkkjbljbigo`) for automatic Native Messaging. |
           | **Mozilla Firefox** | `zdm-firefox-extension-3.0.0.xpi` | Manifest V3 extension with fixed gecko ID (`zdm-connector@zod-software.local`) for automatic Native Messaging. |
           | **Complete Source Code** | `zod-download-manager-v3.zip` | Full source archive with tests and build scripts. |
           | **Checksums** | `SHA256SUMS.txt` | SHA-256 checksums for all release assets. |
+
+          ## Official APT Repository (Zorin OS / Ubuntu / Debian)
+          ```bash
+          curl -fsSL https://zodlx216.github.io/zod-download-manager/apt/zod-download-manager.gpg | sudo tee /usr/share/keyrings/zod-download-manager.gpg >/dev/null
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zod-download-manager.gpg] https://zodlx216.github.io/zod-download-manager/apt stable main" | sudo tee /etc/apt/sources.list.d/zod-download-manager.list >/dev/null
+          sudo apt update && sudo apt install zdm
+          ```
 
           ## Highlights
           - **Liquid Glass UI (Light & Dark Mode):** Frosted translucent glass surfaces, floating app tabs, animated ZDM logo splash screen on launch, and instant English (`LTR`) / Arabic (`RTL`) switching across Desktop and Android.
@@ -195,3 +211,22 @@ jobs:
           else
             gh release create "$TAG" release-assets/* --title "ZOD Download Manager 3.0.0" --notes-file /tmp/release-notes.md --latest
           fi
+
+  deploy-apt-pages:
+    name: Deploy Signed APT Repository to GitHub Pages
+    needs: publish-release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy APT repository site to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

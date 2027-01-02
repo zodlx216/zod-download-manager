@@ -63,8 +63,18 @@ cp "$ROOT_DIR/installer/linux/com.zod.zdm.firefox.linux.json" "$STAGE/usr/lib/mo
 
 echo "==> [3/5] Building Debian/Ubuntu package (.deb)..."
 DEB_ROOT="$DIST_LINUX/deb-build"
-mkdir -p "$DEB_ROOT/DEBIAN"
+mkdir -p \
+  "$DEB_ROOT/DEBIAN" \
+  "$DEB_ROOT/etc/apt/sources.list.d" \
+  "$DEB_ROOT/usr/share/keyrings" \
+  "$DEB_ROOT/usr/share/metainfo"
 cp -a "$STAGE/"* "$DEB_ROOT/"
+install -m 0644 "$ROOT_DIR/installer/linux/apt/zod-download-manager.list" \
+  "$DEB_ROOT/etc/apt/sources.list.d/zod-download-manager.list"
+install -m 0644 "$ROOT_DIR/installer/linux/apt/zod-download-manager.gpg" \
+  "$DEB_ROOT/usr/share/keyrings/zod-download-manager.gpg"
+install -m 0644 "$ROOT_DIR/installer/linux/com.zod.zdm.metainfo.xml" \
+  "$DEB_ROOT/usr/share/metainfo/com.zod.zdm.metainfo.xml"
 INSTALLED_KB="$(du -sk "$DEB_ROOT/opt" "$DEB_ROOT/usr" "$DEB_ROOT/etc" | awk '{s+=$1} END {print s}')"
 
 cat > "$DEB_ROOT/DEBIAN/control" <<EOF
@@ -76,6 +86,7 @@ Architecture: ${ARCH_DEB}
 Installed-Size: ${INSTALLED_KB}
 Depends: python3 (>= 3.10), curl, xdg-utils
 Recommends: libwebkit2gtk-4.1-0, libgtk-3-0, ffmpeg, aria2
+Homepage: https://github.com/zodlx216/zod-download-manager
 Maintainer: ZOD Software <support@zod-software.local>
 Description: ZOD Download Manager - High-speed polyglot download manager
  Next-generation multi-segment, multi-protocol download manager featuring

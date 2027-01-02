@@ -1,0 +1,2 @@
+# Official ZOD Download Manager APT Repository (Zorin OS / Ubuntu / Debian / Linux Mint / Pop!_OS)
+deb [arch=amd64 signed-by=/usr/share/keyrings/zod-download-manager.gpg] https://zodlx216.github.io/zod-download-manager/apt stable main

@@ -103,9 +103,17 @@ ZDM ships native `x86_64` packages tested on Ubuntu 24.04 featuring a **native s
 
 | File | For |
 | --- | --- |
-| **[`zdm_3.0.0_amd64.deb`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/zdm_3.0.0_amd64.deb)** | Ubuntu, Debian, Linux Mint, Pop!_OS, Kali: `sudo apt install ./zdm_3.0.0_amd64.deb` |
+| **[`zdm_3.0.0_amd64.deb`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/zdm_3.0.0_amd64.deb)** | Zorin OS, Ubuntu, Debian, Linux Mint, Pop!_OS, Kali: `sudo apt install ./zdm_3.0.0_amd64.deb` (includes the signed APT repository and GPG key for automatic updates) |
 | **[`zdm-3.0.0-1.x86_64.rpm`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/zdm-3.0.0-1.x86_64.rpm)** | Fedora, RHEL, Rocky Linux, AlmaLinux, openSUSE: `sudo dnf install ./zdm-3.0.0-1.x86_64.rpm` (or `sudo zypper install ./zdm-3.0.0-1.x86_64.rpm`) |
 | **[`zdm-3.0.0-linux-x86_64.tar.gz`](https://github.com/zodlx216/zod-download-manager/releases/latest/download/zdm-3.0.0-linux-x86_64.tar.gz)** | Any Linux distribution (Arch, Manjaro, Gentoo, or rootless install): extract and run `./zdm start`, or run `./install-user.sh` to install under `~/.local` with desktop menu icon, systemd service, and user-level browser Native Messaging hosts. |
+
+**Recommended on Zorin OS / Ubuntu / Debian — Install from the official GPG-signed APT repository** (enables automatic updates via `apt upgrade` and Software Updater):
+
+```bash
+curl -fsSL https://zodlx216.github.io/zod-download-manager/apt/zod-download-manager.gpg | sudo tee /usr/share/keyrings/zod-download-manager.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zod-download-manager.gpg] https://zodlx216.github.io/zod-download-manager/apt stable main" | sudo tee /etc/apt/sources.list.d/zod-download-manager.list >/dev/null
+sudo apt update && sudo apt install zdm
+```
 
 Start ZDM from your application menu or terminal:
 
