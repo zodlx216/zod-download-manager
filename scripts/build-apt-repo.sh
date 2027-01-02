@@ -33,6 +33,8 @@ cp "$ROOT_DIR/assets/logo.png" "$OUT_DIR/logo.png"
 )
 
 # Generate Release metadata file with MD5/SHA1/SHA256/SHA512 checksums
+# Write outside $DIST_DIR first so apt-ftparchive does not hash Release itself
+TMP_RELEASE="$(mktemp)"
 (
   cd "$DIST_DIR"
   apt-ftparchive \
@@ -43,8 +45,9 @@ cp "$ROOT_DIR/assets/logo.png" "$OUT_DIR/logo.png"
     -o APT::FTPArchive::Release::Architectures="amd64" \
     -o APT::FTPArchive::Release::Components="main" \
     -o APT::FTPArchive::Release::Description="Official ZOD Download Manager APT Repository" \
-    release . > Release
+    release . > "$TMP_RELEASE"
 )
+mv "$TMP_RELEASE" "$DIST_DIR/Release"
 
 # Sign Release -> Release.gpg (detached) and InRelease (clearsigned)
 if [ -n "${APT_GPG_PRIVATE_KEY:-}" ]; then
